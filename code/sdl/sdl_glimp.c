@@ -755,6 +755,9 @@ static rserr_t GLimp_StartDriverAndSetMode( int mode, const char *modeFS, qboole
 		int micro = SDL_VERSIONNUM_MICRO(version);
 
 #ifdef __APPLE__
+#if SDL_VERSION_ATLEAST( 3, 4, 0 )
+		SDL_SetHint( SDL_HINT_MAC_PRESS_AND_HOLD, "0" );
+#endif
 		if ( vulkan ) {
 			if ( r_metalHUD->integer ) {
 				setenv( "MTL_HUD_ENABLED", "1", 1 );
