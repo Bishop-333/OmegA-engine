@@ -767,7 +767,11 @@ static rserr_t GLimp_StartDriverAndSetMode( int mode, const char *modeFS, qboole
 		}
 #endif
 
+#ifdef __APPLE__
 		SDL_SetAppMetadata( CLIENT_WINDOW_TITLE, Q3_VERSION, "io.github.bishop-333.omega-engine" );
+#else
+		SDL_SetAppMetadata( CLIENT_WINDOW_TITLE, Q3_VERSION, "io.github.bishop_333.omega-engine" );
+#endif
 		SDL_SetAppMetadataProperty( SDL_PROP_APP_METADATA_CREATOR_STRING, "Bishop-333" );
 		SDL_SetAppMetadataProperty( SDL_PROP_APP_METADATA_COPYRIGHT_STRING, "Copyright © 2021-2026 Bishop-333" );
 		SDL_SetAppMetadataProperty( SDL_PROP_APP_METADATA_URL_STRING, "https://github.com/Bishop-333/OmegA-engine" );
