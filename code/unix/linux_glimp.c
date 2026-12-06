@@ -2166,6 +2166,16 @@ void Sys_SetClipboardBitmap( const byte *bitmap, int length )
 
 
 /*
+=================
+Sys_ErrorDialog
+=================
+*/
+void Sys_ErrorDialog( const char *error )
+{
+}
+
+
+/*
 ===================
 Key_CapsLockOn
 ===================

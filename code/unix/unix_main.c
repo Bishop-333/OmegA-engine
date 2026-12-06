@@ -334,6 +334,10 @@ void NORETURN FORMAT_PRINTF(1, 2) QDECL Sys_Error( const char *format, ... )
 
 	fprintf( stderr, "Sys_Error: %s\n", text );
 
+#ifndef DEDICATED
+	Sys_ErrorDialog( text );
+#endif
+
 	Sys_Exit( 1 ); // bk010104 - use single exit point.
 }
 

@@ -49,4 +49,7 @@ char *strlwr (char *s);
 // signals.c
 void InitSig(void);
 
+// sdl_glimp.c
+void Sys_ErrorDialog( const char *error );
+
 #endif // __LINUX_LOCAL_H__

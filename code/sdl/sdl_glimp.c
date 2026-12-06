@@ -1121,3 +1121,14 @@ void Sys_SetClipboardBitmap( const byte *bitmap, int length )
 	CloseClipboard();
 #endif
 }
+
+
+/*
+===============
+Sys_ErrorDialog
+===============
+*/
+void Sys_ErrorDialog( const char *error )
+{
+	SDL_ShowSimpleMessageBox( SDL_MESSAGEBOX_ERROR, CLIENT_WINDOW_TITLE, error, NULL );
+}
