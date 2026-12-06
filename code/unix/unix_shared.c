@@ -28,7 +28,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <dirent.h>
 #include <unistd.h>
 #include <sys/mman.h>
-#include <sys/time.h>
+#include <time.h>
 #include <pwd.h>
 #include <dlfcn.h>
 #include <libgen.h>
@@ -55,18 +55,18 @@ unsigned long sys_timeBase = 0;
      (which would affect the wrap period) */
 int Sys_Milliseconds( void )
 {
-	struct timeval tp;
+	struct timespec tp;
 	int curtime;
 
-	gettimeofday( &tp, NULL );
+	clock_gettime( CLOCK_MONOTONIC, &tp );
 	
 	if ( !sys_timeBase )
 	{
 		sys_timeBase = tp.tv_sec;
-		return tp.tv_usec/1000;
+		return tp.tv_nsec / 1000000;
 	}
 
-	curtime = (tp.tv_sec - sys_timeBase) * 1000 + tp.tv_usec / 1000;
+	curtime = (tp.tv_sec - sys_timeBase) * 1000 + tp.tv_nsec / 1000000;
 	
 	return curtime;
 }
