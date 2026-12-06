@@ -913,12 +913,16 @@ Sys_DefaultBasePath
 */
 const char *Sys_DefaultBasePath( void )
 {
+#ifdef DEFAULT_BASEDIR
+	return DEFAULT_BASEDIR;
+#else
 #ifdef __APPLE__
 	if ( installPath[0] != '\0' )
 		return installPath;
 	else
 #endif
 		return Sys_Pwd();
+#endif
 }
 
 
@@ -980,15 +984,6 @@ static int Sys_ParseArgs( int argc, const char* argv[] )
 
 	return 0;
 }
-
-
-#ifndef DEFAULT_BASEDIR
-#	ifdef __APPLE__
-#		define DEFAULT_BASEDIR Sys_StripAppBundle(Sys_BinaryPath())
-#	else
-#		define DEFAULT_BASEDIR Sys_BinaryPath()
-#	endif
-#endif
 
 
 int main( int argc, const char* argv[] )
