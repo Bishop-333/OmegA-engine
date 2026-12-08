@@ -101,7 +101,9 @@ void CL_LoadJPG( const char *filename, unsigned char **pic, int *width, int *hei
 	JSAMPARRAY buffer;		/* Output row buffer */
 	unsigned int row_stride;	/* physical row width in output buffer */
 	unsigned int pixelcount, memcount;
+#ifndef JCS_EXTENSIONS
 	unsigned int sindex, dindex;
+#endif
 	byte *out;
 	int len;
 	union {
@@ -168,7 +170,11 @@ void CL_LoadJPG( const char *filename, unsigned char **pic, int *width, int *hei
    * Make sure it always converts images to RGB color space. This will
    * automatically convert 8-bit greyscale images to RGB as well.
    */
+#ifdef JCS_EXTENSIONS
+  cinfo.out_color_space = JCS_EXT_RGBA;
+#else
   cinfo.out_color_space = JCS_RGB;
+#endif
 
   /* Step 5: Start decompressor */
 
@@ -189,7 +195,12 @@ void CL_LoadJPG( const char *filename, unsigned char **pic, int *width, int *hei
 
   if(!cinfo.output_width || !cinfo.output_height
       || ((pixelcount * 4) / cinfo.output_width) / 4 != cinfo.output_height
-      || pixelcount > 0x1FFFFFFF || cinfo.output_components != 3
+      || pixelcount > 0x1FFFFFFF
+#ifdef JCS_EXTENSIONS
+      || cinfo.output_components != 4
+#else
+      || cinfo.output_components != 3
+#endif
     )
   {
     // Free the memory to make sure we don't leak memory
@@ -224,6 +235,7 @@ void CL_LoadJPG( const char *filename, unsigned char **pic, int *width, int *hei
     (void) jpeg_read_scanlines(&cinfo, buffer, 1);
   }
   
+#ifndef JCS_EXTENSIONS
   buf = out;
 
   // Expand from RGB to RGBA
@@ -237,6 +249,7 @@ void CL_LoadJPG( const char *filename, unsigned char **pic, int *width, int *hei
     buf[--dindex] = buf[--sindex];
     buf[--dindex] = buf[--sindex];
   } while(sindex);
+#endif
 
   *pic = out;
 
