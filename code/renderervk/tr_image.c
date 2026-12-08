@@ -354,6 +354,9 @@ static void R_LightScaleTexture( byte *in, int inwidth, int inheight, qboolean o
 			int		i, c;
 			byte	*p;
 
+			if ( r_gamma->value == 1.0f )
+				return;
+
 			p = (byte *)in;
 
 			c = inwidth*inheight;
@@ -380,6 +383,8 @@ static void R_LightScaleTexture( byte *in, int inwidth, int inheight, qboolean o
 		if ( glConfig.deviceSupportsGamma )
 #endif
 		{
+			if ( r_intensity->value == 1.0f )
+				return;
 			for (i=0 ; i<c ; i++, p+=4)
 			{
 				p[0] = s_intensitytable[p[0]];
@@ -389,6 +394,8 @@ static void R_LightScaleTexture( byte *in, int inwidth, int inheight, qboolean o
 		}
 		else
 		{
+			if ( r_gamma->value == 1.0f && r_intensity->value == 1.0f )
+				return;
 			for (i=0 ; i<c ; i++, p+=4)
 			{
 				p[0] = s_gammatable[s_intensitytable[p[0]]];
