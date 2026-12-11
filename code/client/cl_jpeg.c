@@ -280,113 +280,6 @@ void CL_LoadJPG( const char *filename, unsigned char **pic, int *width, int *hei
 }
 
 
-/* Expanded data destination object for stdio output */
-
-typedef struct {
-  struct jpeg_destination_mgr pub; /* public fields */
-
-  byte* outfile;		/* target stream */
-  int	size;
-} my_destination_mgr;
-
-typedef my_destination_mgr * my_dest_ptr;
-
-
-/*
- * Initialize destination --- called by jpeg_start_compress
- * before any data is actually written.
- */
-
-static void
-init_destination (j_compress_ptr cinfo)
-{
-  my_dest_ptr dest = (my_dest_ptr) cinfo->dest;
-
-  dest->pub.next_output_byte = dest->outfile;
-  dest->pub.free_in_buffer = dest->size;
-}
-
-
-/*
- * Empty the output buffer --- called whenever buffer fills up.
- *
- * In typical applications, this should write the entire output buffer
- * (ignoring the current state of next_output_byte & free_in_buffer),
- * reset the pointer & count to the start of the buffer, and return TRUE
- * indicating that the buffer has been dumped.
- *
- * In applications that need to be able to suspend compression due to output
- * overrun, a FALSE return indicates that the buffer cannot be emptied now.
- * In this situation, the compressor will return to its caller (possibly with
- * an indication that it has not accepted all the supplied scanlines).  The
- * application should resume compression after it has made more room in the
- * output buffer.  Note that there are substantial restrictions on the use of
- * suspension --- see the documentation.
- *
- * When suspending, the compressor will back up to a convenient restart point
- * (typically the start of the current MCU). next_output_byte & free_in_buffer
- * indicate where the restart point will be if the current call returns FALSE.
- * Data beyond this point will be regenerated after resumption, so do not
- * write it out when emptying the buffer externally.
- */
-
-static boolean empty_output_buffer( j_compress_ptr cinfo )
-{
-  my_dest_ptr dest = (my_dest_ptr) cinfo->dest;
-  
-  jpeg_destroy_compress(cinfo);
-  
-  // Make crash fatal or we would probably leak memory.
-  Com_Error( ERR_FATAL, "Output buffer for encoded JPEG image has insufficient size of %d bytes", dest->size );
-
-  return FALSE;
-}
-
-
-/*
- * Terminate destination --- called by jpeg_finish_compress
- * after all data has been written.  Usually needs to flush buffer.
- *
- * NB: *not* called by jpeg_abort or jpeg_destroy; surrounding
- * application must deal with any cleanup that should happen even
- * for error exit.
- */
-
-static void term_destination(j_compress_ptr cinfo)
-{
-}
-
-
-/*
- * Prepare for output to a stdio stream.
- * The caller must have already opened the stream, and is responsible
- * for closing it after finishing compression.
- */
-
-static void jpegDest (j_compress_ptr cinfo, byte* outfile, int size)
-{
-  my_dest_ptr dest;
-
-  /* The destination object is made permanent so that multiple JPEG images
-   * can be written to the same file without re-executing jpeg_stdio_dest.
-   * This makes it dangerous to use this manager and a different destination
-   * manager serially with the same JPEG object, because their private object
-   * sizes may be different.  Caveat programmer.
-   */
-  if (cinfo->dest == NULL) {	/* first time for this JPEG object? */
-    cinfo->dest = (struct jpeg_destination_mgr *)
-      (*cinfo->mem->alloc_small) ((j_common_ptr) cinfo, JPOOL_PERMANENT,
-				  sizeof(my_destination_mgr));
-  }
-
-  dest = (my_dest_ptr) cinfo->dest;
-  dest->pub.init_destination = init_destination;
-  dest->pub.empty_output_buffer = empty_output_buffer;
-  dest->pub.term_destination = term_destination;
-  dest->outfile = outfile;
-  dest->size = size;
-}
-
 /*
 =================
 SaveJPGToBuffer
@@ -401,14 +294,16 @@ size_t CL_SaveJPGToBuffer(byte *buffer, size_t bufSize, int quality,
   struct jpeg_compress_struct cinfo;
   q_jpeg_error_mgr_t jerr;
   JSAMPROW row_pointer[1];	/* pointer to JSAMPLE row[s] */
-  my_dest_ptr dest;
   int row_stride;		/* physical row width in image buffer */
-  size_t outcount;
+  unsigned char *outbuf;
+  unsigned long outcount;
 
   /* Step 1: allocate and initialize JPEG compression object */
   cinfo.err = jpeg_std_error(&jerr.pub);
   cinfo.err->error_exit = CL_JPGErrorExit;
   cinfo.err->output_message = CL_JPGOutputMessage;
+
+  outbuf = buffer;
 
   /* Establish the setjmp return context for R_JPGErrorExit to use. */
   if ( Q_setjmp( jerr.setjmp_buffer ) )
@@ -417,6 +312,9 @@ size_t CL_SaveJPGToBuffer(byte *buffer, size_t bufSize, int quality,
      * We need to clean up the JPEG object and return.
      */
     jpeg_destroy_compress( &cinfo );
+    if ( outbuf != buffer ) {
+      free( outbuf );
+    }
 
     Com_Printf( "\n" );
     return 0;
@@ -425,9 +323,11 @@ size_t CL_SaveJPGToBuffer(byte *buffer, size_t bufSize, int quality,
   /* Now we can initialize the JPEG compression object. */
   jpeg_create_compress(&cinfo);
 
+  outcount = (unsigned long)bufSize;
+
   /* Step 2: specify data destination (eg, a file) */
   /* Note: steps 2 and 3 can be done in either order. */
-  jpegDest(&cinfo, buffer, bufSize);
+  jpeg_mem_dest(&cinfo, &outbuf, &outcount);
 
   /* Step 3: set parameters for compression */
   cinfo.image_width = image_width; 	/* image width and height, in pixels */
@@ -462,12 +362,15 @@ size_t CL_SaveJPGToBuffer(byte *buffer, size_t bufSize, int quality,
 
   /* Step 6: Finish compression */
   jpeg_finish_compress(&cinfo);
-  
-  dest = (my_dest_ptr) cinfo.dest;
-  outcount = dest->size - dest->pub.free_in_buffer;
- 
+
   /* Step 7: release JPEG compression object */
   jpeg_destroy_compress(&cinfo);
+
+  // Make crash fatal or we would probably leak memory.
+  if ( outbuf != buffer ) {
+    free( outbuf );
+    Com_Error( ERR_FATAL, "Output buffer for encoded JPEG image has insufficient size of %d bytes", (int)bufSize );
+  }
 
   /* And we're done! */
   return outcount;
