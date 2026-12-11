@@ -1266,6 +1266,7 @@ Q3REND1OBJ = \
   $(B)/rend1/tr_font.o \
   $(B)/rend1/tr_image.o \
   $(B)/rend1/tr_image_png.o \
+  $(B)/rend1/spng.o \
   $(B)/rend1/tr_image_jpg.o \
   $(B)/rend1/tr_image_bmp.o \
   $(B)/rend1/tr_image_tga.o \
@@ -1304,6 +1305,7 @@ Q3RENDVOBJ = \
   $(B)/rendv/tr_font.o \
   $(B)/rendv/tr_image.o \
   $(B)/rendv/tr_image_png.o \
+  $(B)/rendv/spng.o \
   $(B)/rendv/tr_image_jpg.o \
   $(B)/rendv/tr_image_bmp.o \
   $(B)/rendv/tr_image_tga.o \
@@ -1803,6 +1805,9 @@ $(B)/rend1/%.o: $(RCDIR)/%.c
 $(B)/rend1/%.o: $(CMDIR)/%.c
 	$(DO_REND_CC)
 
+$(B)/rend1/spng.o: $(JPTURBODIR)/src/spng/spng.c
+	$(DO_REND_CC) -DSPNG_STATIC
+
 $(B)/rendv/%.o: $(RVDIR)/%.c
 	$(DO_REND_CC)
 
@@ -1811,6 +1816,9 @@ $(B)/rendv/%.o: $(RCDIR)/%.c
 
 $(B)/rendv/%.o: $(CMDIR)/%.c
 	$(DO_REND_CC)
+
+$(B)/rendv/spng.o: $(JPTURBODIR)/src/spng/spng.c
+	$(DO_REND_CC) -DSPNG_STATIC
 
 $(B)/client/%.o: $(UDIR)/%.c
 	$(DO_CC)
