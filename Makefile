@@ -1253,7 +1253,7 @@ ifeq ($(USE_JPEG_TURBO),1)
 	@echo "Building libjpeg-turbo in $(TARGETDIR)/libjpeg-turbo:"
 	@echo ""
 	$(MKDIR) $(TARGETDIR)/libjpeg-turbo/build
-	cd $(TARGETDIR)/libjpeg-turbo/build && CFLAGS="" cmake $(CURDIR)/$(JPTURBODIR) $(JPTURBO_CMAKE_ARGS)
+	cd $(TARGETDIR)/libjpeg-turbo/build && CFLAGS="" LDFLAGS="" cmake $(CURDIR)/$(JPTURBODIR) $(JPTURBO_CMAKE_ARGS)
 	@$(MAKE) -C $(TARGETDIR)/libjpeg-turbo/build
 	@$(MAKE) -C $(TARGETDIR)/libjpeg-turbo/build install DESTDIR=""
 endif
@@ -1263,7 +1263,7 @@ ifneq ($(USE_SYSTEM_WEBP),1)
 	@echo "Building libwebp in $(TARGETDIR)/libwebp:"
 	@echo ""
 	@$(MKDIR) $(TARGETDIR)/libwebp/build
-	@cd $(TARGETDIR)/libwebp/build && CFLAGS="" cmake $(CURDIR)/$(WEBPDIR) $(WEBP_CMAKE_ARGS)
+	@cd $(TARGETDIR)/libwebp/build && CFLAGS="" LDFLAGS="" cmake $(CURDIR)/$(WEBPDIR) $(WEBP_CMAKE_ARGS)
 	@$(MAKE) -C $(TARGETDIR)/libwebp/build
 	@$(MAKE) -C $(TARGETDIR)/libwebp/build install DESTDIR=""
 endif
@@ -1273,7 +1273,7 @@ ifneq ($(USE_SYSTEM_ZLIB),1)
 	@echo "Building zlib-ng in $(TARGETDIR)/libz-ng:"
 	@echo ""
 	@$(MKDIR) $(TARGETDIR)/libz-ng/build
-	@cd $(TARGETDIR)/libz-ng/build && CFLAGS="" cmake $(CURDIR)/$(ZNGDIR) $(ZLIBNG_CMAKE_ARGS)
+	@cd $(TARGETDIR)/libz-ng/build && CFLAGS="" LDFLAGS="" cmake $(CURDIR)/$(ZNGDIR) $(ZLIBNG_CMAKE_ARGS)
 	@$(MAKE) -C $(TARGETDIR)/libz-ng/build
 	@$(MAKE) -C $(TARGETDIR)/libz-ng/build install DESTDIR=""
 endif
@@ -1284,7 +1284,7 @@ ifdef MINGW
 	@echo "Building curl in $(TARGETDIR)/libcurl:"
 	@echo ""
 	$(MKDIR) $(TARGETDIR)/libcurl/build
-	cd $(TARGETDIR)/libcurl/build && CFLAGS="" cmake $(CURDIR)/$(CURLDIR) $(CURL_CMAKE_ARGS)
+	cd $(TARGETDIR)/libcurl/build && CFLAGS="" LDFLAGS="" cmake $(CURDIR)/$(CURLDIR) $(CURL_CMAKE_ARGS)
 	@$(MAKE) -C $(TARGETDIR)/libcurl/build
 	@$(MAKE) -C $(TARGETDIR)/libcurl/build install DESTDIR=""
 endif
