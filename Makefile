@@ -643,7 +643,7 @@ ifdef MINGW
   BASE_CFLAGS += -Wall -Wimplicit -Wstrict-prototypes -DUSE_ICON -DMINGW=1
 
   BASE_CFLAGS += -Wno-unused-result -fvisibility=hidden
-  BASE_CFLAGS += -ffunction-sections -flto=auto
+  BASE_CFLAGS += -ffunction-sections -fdata-sections
 
   ifeq ($(ARCH),x86_64)
     BASE_CFLAGS += -m64
@@ -664,7 +664,7 @@ ifdef MINGW
   LDFLAGS += -mwindows -Wl,--dynamicbase -Wl,--nxcompat
   LDFLAGS += -Wl,--gc-sections -fvisibility=hidden
   LDFLAGS += -lwsock32 -lgdi32 -lwinmm -lole32 -lws2_32 -lpsapi -lcomctl32 -liphlpapi
-  LDFLAGS += -flto=auto
+  RELEASE_LDFLAGS = -flto=auto
   LDFLAGS += $(STRIP_FLAG)
 
   CLIENT_LDFLAGS=$(LDFLAGS)
@@ -735,7 +735,7 @@ ifdef MINGW
   endif
 
   DEBUG_CFLAGS = $(BASE_CFLAGS) -DDEBUG -D_DEBUG -g -O0
-  RELEASE_CFLAGS = $(BASE_CFLAGS) -DNDEBUG $(OPTIMIZE)
+  RELEASE_CFLAGS = $(BASE_CFLAGS) -DNDEBUG $(OPTIMIZE) -flto=auto
 
 else # !MINGW
 
@@ -749,7 +749,7 @@ ifeq ($(COMPILE_PLATFORM),darwin)
 
   BASE_CFLAGS += -Wno-unused-result
 
-  BASE_CFLAGS += -ffunction-sections -flto=thin
+  BASE_CFLAGS += -ffunction-sections -fdata-sections
 
   OPTIMIZE = -O3 -fvisibility=hidden -ffast-math
 
@@ -760,7 +760,7 @@ ifeq ($(COMPILE_PLATFORM),darwin)
   ARCHEXT = -osx-$(ARCH)
 
   LDFLAGS += -Wl,-dead_strip
-  LDFLAGS += -flto=thin
+  RELEASE_LDFLAGS = -flto=thin
 
   # Default minimum Mac OS X version
   ifeq ($(MACOSX_VERSION_MIN),)
@@ -852,7 +852,7 @@ ifeq ($(COMPILE_PLATFORM),darwin)
   endif
 
   DEBUG_CFLAGS = $(BASE_CFLAGS) -DDEBUG -D_DEBUG -g -O0
-  RELEASE_CFLAGS = $(BASE_CFLAGS) -DNDEBUG $(OPTIMIZE)
+  RELEASE_CFLAGS = $(BASE_CFLAGS) -DNDEBUG $(OPTIMIZE) -flto=thin
 
 else
 
@@ -868,7 +868,7 @@ else
 
   BASE_CFLAGS += -I/usr/include -I/usr/local/include
 
-  BASE_CFLAGS += -ffunction-sections -flto=auto
+  BASE_CFLAGS += -ffunction-sections -fdata-sections
 
   OPTIMIZE = -O3 -fvisibility=hidden -ffast-math
 
@@ -908,7 +908,7 @@ else
 
   LDFLAGS += -lm
   LDFLAGS += -Wl,--gc-sections -fvisibility=hidden
-  LDFLAGS += -flto=auto
+  RELEASE_LDFLAGS = -flto=auto
   LDFLAGS += $(STRIP_FLAG)
 
   ifeq ($(USE_SDL),1)
@@ -974,7 +974,7 @@ else
   endif
 
   DEBUG_CFLAGS = $(BASE_CFLAGS) -DDEBUG -D_DEBUG -g -O0
-  RELEASE_CFLAGS = $(BASE_CFLAGS) -DNDEBUG $(OPTIMIZE)
+  RELEASE_CFLAGS = $(BASE_CFLAGS) -DNDEBUG $(OPTIMIZE) -flto=auto
 
   DEBUG_LDFLAGS = -rdynamic
 
@@ -1138,7 +1138,7 @@ debug:
 	@$(MAKE) targets B=$(BD) MODE=debug CFLAGS="$(CFLAGS) $(DEBUG_CFLAGS)" LDFLAGS="$(LDFLAGS) $(DEBUG_LDFLAGS)" V=$(V) NO_STRIP=1
 
 release:
-	@$(MAKE) targets B=$(BR) MODE=release CFLAGS="$(CFLAGS) $(RELEASE_CFLAGS)" V=$(V)
+	@$(MAKE) targets B=$(BR) MODE=release CFLAGS="$(CFLAGS) $(RELEASE_CFLAGS)" LDFLAGS="$(LDFLAGS) $(RELEASE_LDFLAGS)" V=$(V)
 
 define ADD_COPY_TARGET
 TARGETS += $2
