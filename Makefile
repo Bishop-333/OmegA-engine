@@ -693,11 +693,11 @@ ifdef MINGW
   endif
 
   ifeq ($(USE_SYSTEM_WEBP),1)
-    LDFLAGS += -lwebpdecoder
+    CLIENT_LDFLAGS += -lwebpdecoder
   else
     BASE_CFLAGS += -I$(TARGETDIR)/libwebp/include
-    LDFLAGS += -L$(TARGETDIR)/libwebp/lib
-    LDFLAGS += -lwebpdecoder
+    CLIENT_LDFLAGS += -L$(TARGETDIR)/libwebp/lib
+    CLIENT_LDFLAGS += -lwebpdecoder
   endif
 
   ifeq ($(USE_CURL),1)
@@ -822,11 +822,11 @@ ifeq ($(COMPILE_PLATFORM),darwin)
   endif
 
   ifeq ($(USE_SYSTEM_WEBP),1)
-    LDFLAGS += -lwebpdecoder
+    CLIENT_LDFLAGS += -lwebpdecoder
   else
     BASE_CFLAGS += -I$(TARGETDIR)/libwebp/include
-    LDFLAGS += -L$(TARGETDIR)/libwebp/lib
-    LDFLAGS += -lwebpdecoder
+    CLIENT_LDFLAGS += -L$(TARGETDIR)/libwebp/lib
+    CLIENT_LDFLAGS += -lwebpdecoder
   endif
 
   ifeq ($(USE_OGG_VORBIS),1)
@@ -946,11 +946,11 @@ else
   endif
 
   ifeq ($(USE_SYSTEM_WEBP),1)
-    LDFLAGS += -lwebpdecoder
+    CLIENT_LDFLAGS += -lwebpdecoder
   else
     BASE_CFLAGS += -I$(TARGETDIR)/libwebp/include
-    LDFLAGS += -L$(TARGETDIR)/libwebp/lib
-    LDFLAGS += -lwebpdecoder
+    CLIENT_LDFLAGS += -L$(TARGETDIR)/libwebp/lib
+    CLIENT_LDFLAGS += -lwebpdecoder
   endif
 
   ifeq ($(USE_CURL),1)
@@ -1460,6 +1460,7 @@ Q3OBJ = \
   $(B)/client/cl_ui.o \
   $(B)/client/cl_avi.o \
   $(B)/client/cl_jpeg.o \
+  $(B)/client/cl_webp.o \
   \
   $(B)/client/cm_load.o \
   $(B)/client/cm_patch.o \
