@@ -67,6 +67,11 @@ prepare "libjpeg-turbo" \
     "" \
     "\./(\..*|(doc/html|fuzz|jna|sharedlib|test|testimages)/.*)"
 
+prepare "libwebp" \
+    "https://github.com/webmproject/libwebp/archive/refs/tags/v${WEBP_VERSION}.tar.gz" \
+    "" \
+    "\./((cmake|sharpyuv|src)/.*|CMakeLists\.txt|configure\.ac|COPYING|PATENTS)"
+
 prepare "libcurl" \
     "https://curl.se/download/curl-${CURL_VERSION}.tar.gz" \
     "" \

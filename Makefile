@@ -40,6 +40,7 @@ BUILD_SERVER     = 0
 USE_SDL          = 1
 USE_JPEG_TURBO   = 1
 USE_SYSTEM_JPEG  = 0
+USE_SYSTEM_WEBP  = 0
 USE_CURL         = 1
 USE_ZLIB_NG      = 1
 USE_SYSTEM_ZLIB  = 0
@@ -315,6 +316,7 @@ UDIR=$(MOUNT_DIR)/unix
 W32DIR=$(MOUNT_DIR)/win32
 BLIBDIR=$(MOUNT_DIR)/botlib
 JPTURBODIR=$(MOUNT_DIR)/thirdparty/libjpeg-turbo
+WEBPDIR=$(MOUNT_DIR)/thirdparty/libwebp
 CURLDIR=$(MOUNT_DIR)/thirdparty/libcurl
 OGGDIR=$(MOUNT_DIR)/thirdparty/libogg
 VORBISDIR=$(MOUNT_DIR)/thirdparty/libvorbis
@@ -690,6 +692,14 @@ ifdef MINGW
     CLIENT_LDFLAGS += -ljpeg
   endif
 
+  ifeq ($(USE_SYSTEM_WEBP),1)
+    LDFLAGS += -lwebpdecoder
+  else
+    BASE_CFLAGS += -I$(TARGETDIR)/libwebp/include
+    LDFLAGS += -L$(TARGETDIR)/libwebp/lib
+    LDFLAGS += -lwebpdecoder
+  endif
+
   ifeq ($(USE_CURL),1)
     BASE_CFLAGS += -I$(TARGETDIR)/libcurl/include
     CLIENT_LDFLAGS += -L$(TARGETDIR)/libcurl/lib
@@ -811,6 +821,14 @@ ifeq ($(COMPILE_PLATFORM),darwin)
     CLIENT_LDFLAGS += -ljpeg
   endif
 
+  ifeq ($(USE_SYSTEM_WEBP),1)
+    LDFLAGS += -lwebpdecoder
+  else
+    BASE_CFLAGS += -I$(TARGETDIR)/libwebp/include
+    LDFLAGS += -L$(TARGETDIR)/libwebp/lib
+    LDFLAGS += -lwebpdecoder
+  endif
+
   ifeq ($(USE_OGG_VORBIS),1)
     BASE_CFLAGS += $(OGG_CFLAGS) $(VORBIS_CFLAGS)
     CLIENT_LDFLAGS += $(OGG_LIBS) $(VORBIS_LIBS)
@@ -925,6 +943,14 @@ else
     BASE_CFLAGS += -I$(TARGETDIR)/libjpeg-turbo/include
     CLIENT_LDFLAGS += -L$(TARGETDIR)/libjpeg-turbo/lib
     CLIENT_LDFLAGS += -ljpeg
+  endif
+
+  ifeq ($(USE_SYSTEM_WEBP),1)
+    LDFLAGS += -lwebpdecoder
+  else
+    BASE_CFLAGS += -I$(TARGETDIR)/libwebp/include
+    LDFLAGS += -L$(TARGETDIR)/libwebp/lib
+    LDFLAGS += -lwebpdecoder
   endif
 
   ifeq ($(USE_CURL),1)
@@ -1105,6 +1131,10 @@ ifeq ($(USE_JPEG_TURBO),1)
 endif
 endif
 
+ifneq ($(USE_SYSTEM_WEBP),1)
+  WEBP_CMAKE_ARGS += $(CMAKE_ARGS) -DBUILD_SHARED_LIBS=OFF -DWEBP_BUILD_ANIM_UTILS=OFF -DWEBP_BUILD_CWEBP=OFF -DWEBP_BUILD_DWEBP=OFF -DWEBP_BUILD_GIF2WEBP=OFF -DWEBP_BUILD_IMG2WEBP=OFF -DWEBP_BUILD_WEBPINFO=OFF -DWEBP_BUILD_LIBWEBPMUX=OFF -DWEBP_BUILD_EXTRAS=OFF -DCMAKE_INSTALL_PREFIX=$(CURDIR)/$(TARGETDIR)/libwebp
+endif
+
 ifneq ($(USE_SYSTEM_ZLIB),1)
 ifeq ($(USE_ZLIB_NG),1)
   ZLIBNG_CMAKE_ARGS += $(CMAKE_ARGS) -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DZLIB_COMPAT=ON -DCMAKE_INSTALL_PREFIX=$(CURDIR)/$(TARGETDIR)/libz-ng
@@ -1228,6 +1258,15 @@ ifeq ($(USE_JPEG_TURBO),1)
 	@$(MAKE) -C $(TARGETDIR)/libjpeg-turbo/build install DESTDIR=""
 endif
 endif
+ifneq ($(USE_SYSTEM_WEBP),1)
+	@echo ""
+	@echo "Building libwebp in $(TARGETDIR)/libwebp:"
+	@echo ""
+	@$(MKDIR) $(TARGETDIR)/libwebp/build
+	@cd $(TARGETDIR)/libwebp/build && CFLAGS="" cmake $(CURDIR)/$(WEBPDIR) $(WEBP_CMAKE_ARGS)
+	@$(MAKE) -C $(TARGETDIR)/libwebp/build
+	@$(MAKE) -C $(TARGETDIR)/libwebp/build install DESTDIR=""
+endif
 ifeq ($(USE_ZLIB_NG),1)
 ifneq ($(USE_SYSTEM_ZLIB),1)
 	@echo ""
@@ -1272,6 +1311,7 @@ Q3REND1OBJ = \
   $(B)/rend1/tr_image_tga.o \
   $(B)/rend1/tr_image_pcx.o \
   $(B)/rend1/tr_image_pvr.o \
+  $(B)/rend1/tr_image_webp.o \
   $(B)/rend1/tr_init.o \
   $(B)/rend1/tr_light.o \
   $(B)/rend1/tr_main.o \
@@ -1311,6 +1351,7 @@ Q3RENDVOBJ = \
   $(B)/rendv/tr_image_tga.o \
   $(B)/rendv/tr_image_pcx.o \
   $(B)/rendv/tr_image_pvr.o \
+  $(B)/rendv/tr_image_webp.o \
   $(B)/rendv/tr_init.o \
   $(B)/rendv/tr_light.o \
   $(B)/rendv/tr_main.o \
