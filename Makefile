@@ -330,6 +330,8 @@ bin_path=$(shell which $(1) 2> /dev/null)
 
 ifeq ($(NO_STRIP),1)
   STRIP_FLAG =
+else ifeq ($(COMPILE_PLATFORM),darwin)
+  STRIP_FLAG = -Wl,-x
 else
   STRIP_FLAG = -s
 endif
@@ -771,6 +773,7 @@ ifeq ($(COMPILE_PLATFORM),darwin)
 
   LDFLAGS += -Wl,-dead_strip
   RELEASE_LDFLAGS = -flto=thin
+  LDFLAGS += $(STRIP_FLAG)
 
   # Default minimum Mac OS X version
   ifeq ($(MACOSX_VERSION_MIN),)
