@@ -1249,6 +1249,7 @@ endif
 thirdparty:
 ifneq ($(USE_SYSTEM_JPEG),1)
 ifeq ($(USE_JPEG_TURBO),1)
+ifeq ($(wildcard $(TARGETDIR)/libjpeg-turbo/lib/libjpeg.a),)
 	@echo ""
 	@echo "Building libjpeg-turbo in $(TARGETDIR)/libjpeg-turbo:"
 	@echo ""
@@ -1258,7 +1259,9 @@ ifeq ($(USE_JPEG_TURBO),1)
 	@$(MAKE) -C $(TARGETDIR)/libjpeg-turbo/build install DESTDIR=""
 endif
 endif
+endif
 ifneq ($(USE_SYSTEM_WEBP),1)
+ifeq ($(wildcard $(TARGETDIR)/libwebp/lib/libwebp.a),)
 	@echo ""
 	@echo "Building libwebp in $(TARGETDIR)/libwebp:"
 	@echo ""
@@ -1267,8 +1270,10 @@ ifneq ($(USE_SYSTEM_WEBP),1)
 	@$(MAKE) -C $(TARGETDIR)/libwebp/build
 	@$(MAKE) -C $(TARGETDIR)/libwebp/build install DESTDIR=""
 endif
+endif
 ifeq ($(USE_ZLIB_NG),1)
 ifneq ($(USE_SYSTEM_ZLIB),1)
+ifeq ($(wildcard $(TARGETDIR)/libz-ng/lib/libz.a),)
 	@echo ""
 	@echo "Building zlib-ng in $(TARGETDIR)/libz-ng:"
 	@echo ""
@@ -1278,8 +1283,10 @@ ifneq ($(USE_SYSTEM_ZLIB),1)
 	@$(MAKE) -C $(TARGETDIR)/libz-ng/build install DESTDIR=""
 endif
 endif
+endif
 ifeq ($(USE_CURL),1)
 ifdef MINGW
+ifeq ($(wildcard $(TARGETDIR)/libcurl/lib/libcurl.a),)
 	@echo ""
 	@echo "Building curl in $(TARGETDIR)/libcurl:"
 	@echo ""
@@ -1287,6 +1294,7 @@ ifdef MINGW
 	cd $(TARGETDIR)/libcurl/build && CFLAGS="" LDFLAGS="" cmake $(CURDIR)/$(CURLDIR) $(CURL_CMAKE_ARGS)
 	@$(MAKE) -C $(TARGETDIR)/libcurl/build
 	@$(MAKE) -C $(TARGETDIR)/libcurl/build install DESTDIR=""
+endif
 endif
 endif
 
