@@ -1527,7 +1527,7 @@ void Con_RunConsole( void )
 		else if ( con[i].finalFrac > con[i].displayFrac )
 		{
 			if ( con_anim->integer ) {
-				con[i].displayFrac += ( con[i].finalFrac - con[i].displayFrac ) * con_conspeed->value * 0.05;
+				con[i].displayFrac += ( con[i].finalFrac - con[i].displayFrac ) * con_conspeed->value * MIN( cls.realFrametime, 20 ) * 0.006f;
 
 				if ( con[i].finalFrac < con[i].displayFrac + 0.001f )
 					con[i].displayFrac = con[i].finalFrac;
