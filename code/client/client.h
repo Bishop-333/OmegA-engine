@@ -628,7 +628,9 @@ void	CL_LoadJPG( const char *filename, unsigned char **pic, int *width, int *hei
 //
 // cl_webp.c
 //
+#ifdef USE_WEBP
 void	CL_LoadWEBP( const char *name, byte **pic, int *width, int *height );
+#endif
 
 
 // base backend functions

@@ -1161,7 +1161,9 @@ typedef struct
 // when there are multiple images of different formats available
 static const imageExtToLoaderMap_t imageLoaders[] =
 {
+#ifdef USE_WEBP
 	{ "webp", R_LoadWEBP },
+#endif
 	{ "png",  R_LoadPNG },
 	{ "tga",  R_LoadTGA },
 	{ "jpg",  R_LoadJPG },

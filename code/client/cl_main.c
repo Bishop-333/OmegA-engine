@@ -3558,7 +3558,9 @@ static void CL_InitRef( void ) {
 	rimp.CL_SaveJPGToBuffer = CL_SaveJPGToBuffer;
 	rimp.CL_SaveJPG = CL_SaveJPG;
 	rimp.CL_LoadJPG = CL_LoadJPG;
+#ifdef USE_WEBP
 	rimp.CL_LoadWEBP = CL_LoadWEBP;
+#endif
 
 	rimp.CL_IsMinimized = CL_IsMininized;
 	rimp.CL_SetScaling = CL_SetScaling;
