@@ -295,6 +295,7 @@ static	cvar_t		*fs_homepath;
 static  cvar_t          *fs_apppath;
 #endif
 static	cvar_t		*fs_steampath;
+static	cvar_t		*fs_gogpath;
 
 static	cvar_t		*fs_basepath;
 static	cvar_t		*fs_basegame;
@@ -997,6 +998,20 @@ int FS_SV_FOpenFileRead( const char *filename, fileHandle_t *fp ) {
 			if ( fs_debug->integer )
 			{
 				Com_Printf( "FS_SV_FOpenFileRead (fs_steampath): %s\n", ospath );
+			}
+
+			fd->handleFiles.file.o = Sys_FOpen( ospath, "rb" );
+		}
+
+		// Check fs_gogpath too
+		if ( !fd->handleFiles.file.o && fs_gogpath->string[0] )
+		{
+			// search gogpath
+			ospath = FS_BuildOSPath( fs_gogpath->string, filename, NULL );
+
+			if ( fs_debug->integer )
+			{
+				Com_Printf( "FS_SV_FOpenFileRead (fs_gogpath): %s\n", ospath );
 			}
 
 			fd->handleFiles.file.o = Sys_FOpen( ospath, "rb" );
@@ -3831,7 +3846,7 @@ static int FS_GetModList( char *listbuf, int bufsize ) {
 	qboolean bDrop = qfalse;
 
 	// paths to search for mods
-	cvar_t *const *paths[] = { &fs_basepath, &fs_homepath, &fs_steampath };
+	cvar_t *const *paths[] = { &fs_basepath, &fs_homepath, &fs_steampath, &fs_gogpath };
 
 	*listbuf = '\0';
 	nMods = nTotal = 0;
@@ -4758,6 +4773,7 @@ static void FS_Startup( void ) {
 	fs_addons = Cvar_Get( "fs_addons", BASEGAME "/addons", CVAR_INIT | CVAR_PROTECTED );
 	Cvar_SetDescription( fs_addons, "Write-protected CVAR specifying the path to the addons folder." );
 	fs_steampath = Cvar_Get( "fs_steampath", Sys_SteamPath(), CVAR_INIT | CVAR_PROTECTED | CVAR_PRIVATE );
+	fs_gogpath = Cvar_Get( "fs_gogpath", Sys_GogPath(), CVAR_INIT | CVAR_PROTECTED | CVAR_PRIVATE );
 
 	/* parse fs_basegame cvar */
 	if ( basegame_cnt == 0 || Q_stricmp( basegame, fs_basegame->string ) ) {
@@ -4814,6 +4830,13 @@ static void FS_Startup( void ) {
 #endif
 
 	// add search path elements in reverse priority order
+	if (fs_gogpath->string[0]) {
+		// handle multiple basegames:
+		for (i = 0; i < basegame_cnt; i++) {
+			FS_AddGameDirectory( fs_gogpath->string, basegames[i] );
+		}
+	}
+
 	if (fs_steampath->string[0]) {
 		// handle multiple basegames:
 		for (i = 0; i < basegame_cnt; i++) {
@@ -4850,6 +4873,9 @@ static void FS_Startup( void ) {
 
 	// check for additional game folder for mods
 	if ( fs_gamedirvar->string[0] != '\0' && !FS_IsBaseGame( fs_gamedirvar->string ) ) {
+		if ( fs_gogpath->string[0] != '\0' ) {
+			FS_AddGameDirectory( fs_gogpath->string, fs_gamedirvar->string );
+		}
 		if ( fs_steampath->string[0] != '\0' ) {
 			FS_AddGameDirectory( fs_steampath->string, fs_gamedirvar->string );
 		}
