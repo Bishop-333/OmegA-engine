@@ -2395,6 +2395,24 @@ void S_AL_SoundList( void )
 static
 void S_AL_StartCapture( void )
 {
+	const char *inputdevice = NULL;
+
+	if (alCaptureDevice == NULL && capture_ext)
+	{
+		inputdevice = s_alInputDevice->string;
+		if(inputdevice && !*inputdevice)
+			inputdevice = NULL;
+
+		alCaptureDevice = qalcCaptureOpenDevice(inputdevice, 48000, AL_FORMAT_MONO16, VOIP_MAX_PACKET_SAMPLES*4);
+		if( !alCaptureDevice && inputdevice )
+		{
+			Com_Printf( "Failed to open OpenAL Input device '%s', trying default.\n", inputdevice );
+			alCaptureDevice = qalcCaptureOpenDevice(NULL, 48000, AL_FORMAT_MONO16, VOIP_MAX_PACKET_SAMPLES*4);
+		}
+		Com_Printf( "OpenAL capture device %s.\n",
+			    (alCaptureDevice == NULL) ? "failed to open" : "opened");
+	}
+
 	if (alCaptureDevice != NULL)
 		qalcCaptureStart(alCaptureDevice);
 }
@@ -2491,6 +2509,7 @@ void S_AL_Shutdown( void )
 		alCaptureDevice = NULL;
 		Com_Printf( "OpenAL capture device closed.\n" );
 	}
+	capture_ext = qfalse;
 #endif
 
 	for (i = 0; i < MAX_RAW_SAMPLES; i++) {
@@ -2513,7 +2532,6 @@ qboolean S_AL_Init( soundInterface_t *si )
 {
 #ifdef USE_OPENAL
 	const char* device = NULL;
-	const char* inputdevice = NULL;
 	int i;
 
 	if( !si ) {
@@ -2556,10 +2574,6 @@ qboolean S_AL_Init( soundInterface_t *si )
 	device = s_alDevice->string;
 	if(device && !*device)
 		device = NULL;
-
-	inputdevice = s_alInputDevice->string;
-	if(inputdevice && !*inputdevice)
-		inputdevice = NULL;
 
 
 	// Device enumeration support
@@ -2700,14 +2714,6 @@ qboolean S_AL_Init( soundInterface_t *si )
 			s_alAvailableInputDevices = Cvar_Get("s_alAvailableInputDevices", inputdevicenames, CVAR_ROM | CVAR_NORESTART);
 
 			Com_Printf("OpenAL default capture device is '%s'\n", defaultinputdevice ? defaultinputdevice : "none");
-			alCaptureDevice = qalcCaptureOpenDevice(inputdevice, 48000, AL_FORMAT_MONO16, VOIP_MAX_PACKET_SAMPLES*4);
-			if( !alCaptureDevice && inputdevice )
-			{
-				Com_Printf( "Failed to open OpenAL Input device '%s', trying default.\n", inputdevice );
-				alCaptureDevice = qalcCaptureOpenDevice(NULL, 48000, AL_FORMAT_MONO16, VOIP_MAX_PACKET_SAMPLES*4);
-			}
-			Com_Printf( "OpenAL capture device %s.\n",
-				    (alCaptureDevice == NULL) ? "failed to open" : "opened");
 		}
 	}
 #endif
