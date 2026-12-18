@@ -56,11 +56,6 @@ prepare "libopus" \
     "\./((include|celt|silk(/float)?|src)/[^/]*\.[ch]|COPYING)" \
     "\./(celt/(fixed_.*|opus_custom_demo\.c|static_modes_fixed.*|static_modes_float_arm_ne10\.h)|src/(opus_demo|opus_compare|repacketizer_demo|mapping_matrix|opus_projection_.*)\.c|src/(mapping_matrix|tansig_table)\.h)"
 
-prepare "libflac" \
-    "https://downloads.xiph.org/releases/flac/flac-${FLAC_VERSION}.tar.xz" \
-    "mv src/libFLAC . && rm -rf src && mv libFLAC src" \
-    "\./((include/(FLAC|share)|src)/.*\.[ch]|COPYING\.Xiph)"
-
 prepare "libz-ng" \
     "https://github.com/zlib-ng/zlib-ng/archive/refs/tags/${ZLIB_VERSION}.tar.gz" \
     "" \

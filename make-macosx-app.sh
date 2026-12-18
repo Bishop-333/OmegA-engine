@@ -281,9 +281,7 @@ mkdir -p "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/SDL" \
          "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/libjpeg-turbo" \
          "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/libogg" \
          "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/vorbis" \
-         "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/opus" \
-         "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/libmad" \
-         "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/flac" || exit 1
+         "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/opus" || exit 1
 
 
 # copy and generate some application bundle resources
@@ -300,8 +298,6 @@ cp code/thirdparty/libjpeg-turbo/LICENSE.md "${BUILT_PRODUCTS_DIR}/${LICENSES_FO
 cp code/thirdparty/libogg/COPYING "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/libogg/" || exit 1
 cp code/thirdparty/libvorbis/COPYING "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/vorbis/" || exit 1
 cp code/thirdparty/libopus/COPYING "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/opus/" || exit 1
-cp code/thirdparty/libmad/COPYRIGHT "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/libmad/" || exit 1
-cp code/thirdparty/libflac/COPYING.Xiph "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/flac/" || exit 1
 
 cp ${ICNSDIR}/${ICNS} "${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/$ICNS" || exit 1;
 echo -n ${PKGINFO} > "${BUILT_PRODUCTS_DIR}/${CONTENTS_FOLDER_PATH}/PkgInfo" || exit 1;

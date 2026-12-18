@@ -53,10 +53,6 @@ USE_SYSTEM_VORBIS = 0
 USE_OPUS          = 1
 USE_SYSTEM_OPUS   = 0
 USE_VOIP          = 1
-USE_MP3           = 0
-USE_SYSTEM_MP3    = 0
-USE_FLAC          = 0
-USE_SYSTEM_FLAC   = 0
 
 USE_OPENAL        = 1
 USE_OPENAL_DLOPEN = 1
@@ -260,22 +256,6 @@ ifndef USE_VOIP
   USE_VOIP=1
 endif
 
-ifndef USE_MP3
-  USE_MP3=1
-endif
-
-ifndef USE_SYSTEM_MP3
-  USE_SYSTEM_MP3=1
-endif
-
-ifndef USE_FLAC
-  USE_FLAC=1
-endif
-
-ifndef USE_SYSTEM_FLAC
-  USE_SYSTEM_FLAC=1
-endif
-
 ifndef USE_OPENAL
   USE_OPENAL=1
 endif
@@ -345,8 +325,6 @@ CURLDIR=$(MOUNT_DIR)/thirdparty/libcurl
 OGGDIR=$(MOUNT_DIR)/thirdparty/libogg
 VORBISDIR=$(MOUNT_DIR)/thirdparty/libvorbis
 OPUSDIR=$(MOUNT_DIR)/thirdparty/libopus
-MADDIR=$(MOUNT_DIR)/thirdparty/libmad
-FLACDIR=$(MOUNT_DIR)/thirdparty/libflac
 OPENALDIR=$(MOUNT_DIR)/thirdparty/libopenal
 ZNGDIR=$(MOUNT_DIR)/thirdparty/libz-ng
 VULKANDIR=$(MOUNT_DIR)/thirdparty/libvulkan
@@ -385,14 +363,6 @@ ifneq ($(call bin_path, $(PKG_CONFIG)),)
   ifeq ($(USE_SYSTEM_OPUS),1)
     OPUS_CFLAGS ?= $(shell $(PKG_CONFIG) --silence-errors --cflags opus || true)
     OPUS_LIBS ?= $(shell $(PKG_CONFIG) --silence-errors --libs opus || echo -lopus)
-  endif
-  ifeq ($(USE_SYSTEM_MP3),1)
-    MAD_CFLAGS ?= $(shell $(PKG_CONFIG) --silence-errors --cflags mad || true)
-    MAD_LIBS ?= $(shell $(PKG_CONFIG) --silence-errors --libs mad || echo -lmad)
-  endif
-  ifeq ($(USE_SYSTEM_FLAC),1)
-    FLAC_CFLAGS ?= $(shell $(PKG_CONFIG) --silence-errors --cflags flac || true)
-    FLAC_LIBS ?= $(shell $(PKG_CONFIG) --silence-errors --libs flac || echo -lFLAC)
   endif
   ifeq ($(USE_SYSTEM_OPENAL),1)
     OPENAL_CFLAGS ?= $(shell $(PKG_CONFIG) --silence-errors --cflags openal || true)
@@ -441,51 +411,6 @@ ifeq ($(USE_SYSTEM_OPUS),1)
 else
   OPUS_CFLAGS = -DOPUS_BUILD -DHAVE_LRINTF -DFLOATING_POINT -DFLOAT_APPROX -DUSE_ALLOCA \
       -I$(OPUSDIR)/include -I$(OPUSDIR)/celt -I$(OPUSDIR)/silk -I$(OPUSDIR)/silk/float
-endif
-
-# supply some reasonable defaults for mp3
-ifeq ($(USE_SYSTEM_MP3),1)
-  ifeq ($(MAD_LIBS),)
-    MAD_LIBS = -lmad
-  endif
-else
-  MAD_CFLAGS = -I$(MADDIR)/include
-  ifeq ($(ARCH),x86)
-    MAD_CFLAGS += -DFPM_INTEL
-  else ifeq ($(ARCH),x86_64)
-    MAD_CFLAGS += -DFPM_64BIT
-  else ifeq ($(ARCH),arm64)
-    MAD_CFLAGS += -DFPM_64BIT
-  else ifeq ($(ARCH),ppc)
-    MAD_CFLAGS += -DFPM_PPC
-  else ifeq ($(ARCH),arm)
-    MAD_CFLAGS += -DFPM_ARM
-  else ifeq ($(ARCH),mips)
-    MAD_CFLAGS += -DFPM_MIPS
-  else ifeq ($(ARCH),sparc)
-    MAD_CFLAGS += -DFPM_SPARC
-  else
-    MAD_CFLAGS += -DFPM_DEFAULT
-  endif
-endif
-
-# supply some reasonable defaults for flac
-ifeq ($(FLAC_CFLAGS),)
-  FLAC_CFLAGS = -I$(FLACDIR)/include
-endif
-ifeq ($(USE_SYSTEM_FLAC),1)
-  ifeq ($(FLAC_LIBS),)
-    FLAC_LIBS = -lFLAC
-  endif
-else
-  FLAC_CFLAGS += -DHAVE_FSEEKO -DHAVE_LROUND -DHAVE_STDINT_H -DHAVE_INTTYPES_H -DFLAC__NO_DLL -DFLAC__HAS_OGG=0
-  ifeq ($(ARCH),x86)
-    FLAC_CFLAGS += -DFLAC__CPU_IA32
-  else ifeq ($(ARCH),x86_64)
-    FLAC_CFLAGS += -DFLAC__CPU_X86_64
-  else ifeq ($(ARCH),arm64)
-    FLAC_CFLAGS += -DFLAC__CPU_ARM64
-  endif
 endif
 
 # supply some reasonable defaults for OpenAL
@@ -582,14 +507,6 @@ endif
 
 ifeq ($(USE_VOIP),1)
   BASE_CFLAGS += -DUSE_VOIP
-endif
-
-ifeq ($(USE_MP3),1)
-  BASE_CFLAGS += -DUSE_MP3
-endif
-
-ifeq ($(USE_FLAC),1)
-  BASE_CFLAGS += -DUSE_FLAC
 endif
 
 ifeq ($(USE_OPENAL),1)
@@ -772,16 +689,6 @@ ifdef MINGW
     CLIENT_LDFLAGS += $(OPUS_LIBS)
   endif
 
-  ifeq ($(USE_MP3),1)
-    BASE_CFLAGS += $(MAD_CFLAGS)
-    CLIENT_LDFLAGS += $(MAD_LIBS)
-  endif
-
-  ifeq ($(USE_FLAC),1)
-    BASE_CFLAGS += $(FLAC_CFLAGS)
-    CLIENT_LDFLAGS += $(FLAC_LIBS)
-  endif
-
   ifeq ($(USE_OPENAL),1)
     BASE_CFLAGS += $(OPENAL_CFLAGS)
     ifeq ($(USE_OPENAL_DLOPEN),1)
@@ -896,16 +803,6 @@ ifeq ($(COMPILE_PLATFORM),darwin)
   ifeq ($(USE_OPUS),1)
     BASE_CFLAGS += $(OPUS_CFLAGS)
     CLIENT_LDFLAGS += $(OPUS_LIBS)
-  endif
-
-  ifeq ($(USE_MP3),1)
-    BASE_CFLAGS += $(MAD_CFLAGS)
-    CLIENT_LDFLAGS += $(MAD_LIBS)
-  endif
-
-  ifeq ($(USE_FLAC),1)
-    BASE_CFLAGS += $(FLAC_CFLAGS)
-    CLIENT_LDFLAGS += $(FLAC_LIBS)
   endif
 
   ifeq ($(USE_OPENAL),1)
@@ -1033,16 +930,6 @@ else
     CLIENT_LDFLAGS += $(OPUS_LIBS)
   endif
 
-  ifeq ($(USE_MP3),1)
-    BASE_CFLAGS += $(MAD_CFLAGS)
-    CLIENT_LDFLAGS += $(MAD_LIBS)
-  endif
-
-  ifeq ($(USE_FLAC),1)
-    BASE_CFLAGS += $(FLAC_CFLAGS)
-    CLIENT_LDFLAGS += $(FLAC_LIBS)
-  endif
-
   ifeq ($(USE_OPENAL),1)
     BASE_CFLAGS += $(OPENAL_CFLAGS)
     ifeq ($(USE_OPENAL_DLOPEN),0)
@@ -1143,11 +1030,6 @@ endef
 define DO_VORBIS_CC
 $(echo_cmd) "CC $<"
 $(Q)$(CC) -I$(VORBISDIR)/lib $(CFLAGS) -w -o $@ -c $<
-endef
-
-define DO_FLAC_CC
-$(echo_cmd) "CC $<"
-$(Q)$(CC) -I$(FLACDIR)/src/include $(CFLAGS) -DPACKAGE_VERSION=\"1.4.3\" -o $@ -c $<
 endef
 
 define DO_AS
@@ -1307,12 +1189,6 @@ ifeq ($(USE_SYSTEM_VORBIS),0)
 endif
 ifeq ($(USE_SYSTEM_OPUS),0)
 	@if [ ! -d $(B)/client/opus ];then $(MKDIR) $(B)/client/opus;fi
-endif
-ifeq ($(USE_SYSTEM_MP3),0)
-	@if [ ! -d $(B)/client/libmad ];then $(MKDIR) $(B)/client/libmad;fi
-endif
-ifeq ($(USE_SYSTEM_FLAC),0)
-	@if [ ! -d $(B)/client/libflac ];then $(MKDIR) $(B)/client/libflac;fi
 endif
 	@if [ ! -d $(B)/rend1 ];then $(MKDIR) $(B)/rend1;fi
 	@if [ ! -d $(B)/rendv ];then $(MKDIR) $(B)/rendv;fi
@@ -1644,42 +1520,6 @@ OPUSOBJ = \
 endif
 endif
 
-ifeq ($(USE_MP3),1)
-ifeq ($(USE_SYSTEM_MP3),0)
-MP3OBJ = \
-  $(B)/client/libmad/bit.o \
-  $(B)/client/libmad/decoder.o \
-  $(B)/client/libmad/fixed.o \
-  $(B)/client/libmad/frame.o \
-  $(B)/client/libmad/huffman.o \
-  $(B)/client/libmad/layer3.o \
-  $(B)/client/libmad/layer12.o \
-  $(B)/client/libmad/stream.o \
-  $(B)/client/libmad/synth.o \
-  $(B)/client/libmad/timer.o \
-  $(B)/client/libmad/version.o
-endif
-endif
-
-ifeq ($(USE_FLAC),1)
-ifeq ($(USE_SYSTEM_FLAC),0)
-FLACOBJ = \
-  $(B)/client/libflac/bitmath.o \
-  $(B)/client/libflac/bitreader.o \
-  $(B)/client/libflac/bitwriter.o \
-  $(B)/client/libflac/cpu.o \
-  $(B)/client/libflac/crc.o \
-  $(B)/client/libflac/fixed.o \
-  $(B)/client/libflac/float.o \
-  $(B)/client/libflac/format.o \
-  $(B)/client/libflac/lpc.o \
-  $(B)/client/libflac/md5.o \
-  $(B)/client/libflac/memory.o \
-  $(B)/client/libflac/stream_decoder.o \
-  $(B)/client/libflac/window.o
-endif
-endif
-
 Q3OBJ = \
   $(B)/client/cl_cgame.o \
   $(B)/client/cl_cin.o \
@@ -1780,16 +1620,6 @@ endif
 
 ifeq ($(USE_OPUS),1)
   Q3OBJ += $(OPUSOBJ)
-endif
-
-ifeq ($(USE_MP3),1)
-  Q3OBJ += $(MP3OBJ) \
-    $(B)/client/snd_codec_mp3.o
-endif
-
-ifeq ($(USE_FLAC),1)
-  Q3OBJ += $(FLACOBJ) \
-    $(B)/client/snd_codec_flac.o
 endif
 
 ifeq ($(USE_OPENAL),1)
@@ -2080,12 +1910,6 @@ $(B)/client/opus/%.o: $(OPUSDIR)/silk/%.c
 
 $(B)/client/opus/%.o: $(OPUSDIR)/silk/float/%.c
 	$(DO_CC)
-
-$(B)/client/libmad/%.o: $(MADDIR)/%.c
-	$(DO_CC)
-
-$(B)/client/libflac/%.o: $(FLACDIR)/src/%.c
-	$(DO_FLAC_CC)
 
 $(B)/client/%.o: $(SDLDIR)/%.c
 	$(DO_CC)
