@@ -281,6 +281,7 @@ mkdir -p "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/SDL" \
          "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/libjpeg-turbo" \
          "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/libogg" \
          "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/vorbis" \
+         "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/opus" \
          "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/libmad" \
          "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/flac" || exit 1
 
@@ -298,6 +299,7 @@ cp code/thirdparty/libvulkan/LICENSE "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PA
 cp code/thirdparty/libjpeg-turbo/LICENSE.md "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/libjpeg-turbo/" || exit 1
 cp code/thirdparty/libogg/COPYING "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/libogg/" || exit 1
 cp code/thirdparty/libvorbis/COPYING "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/vorbis/" || exit 1
+cp code/thirdparty/libopus/COPYING "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/opus/" || exit 1
 cp code/thirdparty/libmad/COPYRIGHT "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/libmad/" || exit 1
 cp code/thirdparty/libflac/COPYING.Xiph "${BUILT_PRODUCTS_DIR}/${LICENSES_FOLDER_PATH}/flac/" || exit 1
 
@@ -356,6 +358,8 @@ fi
 PLIST="${PLIST}
     <key>NSHumanReadableCopyright</key>
     <string>Copyright © 2021-2026 Bishop-333</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Microphone access is required for in-game voice chat (VoIP).</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>NSHighResolutionCapable</key>
@@ -405,3 +409,5 @@ action "${BUNDLEBINDIR}/${RENDERER_OPENGL1_NAME}" "${OMG_RENDERER_GL1_ARCHS}"
 action "${BUNDLEBINDIR}/${RENDERER_VULKAN_NAME}" "${OMG_RENDERER_VK_ARCHS}"
 symlinkArch "${RENDERER_OPENGL}" "${RENDERER_OPENGL}" "_" "${BUNDLEBINDIR}"
 symlinkArch "${RENDERER_VULKAN}" "${RENDERER_VULKAN}" "_" "${BUNDLEBINDIR}"
+
+codesign --force --deep --sign - "${BUILT_PRODUCTS_DIR}/${WRAPPER_NAME}"

@@ -50,6 +50,9 @@ USE_LOCAL_HEADERS= 0
 USE_OGG_VORBIS    = 1
 USE_SYSTEM_OGG    = 0
 USE_SYSTEM_VORBIS = 0
+USE_OPUS          = 1
+USE_SYSTEM_OPUS   = 0
+USE_VOIP          = 1
 USE_MP3           = 0
 USE_SYSTEM_MP3    = 0
 USE_FLAC          = 0
@@ -245,6 +248,18 @@ ifndef USE_SYSTEM_VORBIS
   USE_SYSTEM_VORBIS=1
 endif
 
+ifndef USE_OPUS
+  USE_OPUS=1
+endif
+
+ifndef USE_SYSTEM_OPUS
+  USE_SYSTEM_OPUS=1
+endif
+
+ifndef USE_VOIP
+  USE_VOIP=1
+endif
+
 ifndef USE_MP3
   USE_MP3=1
 endif
@@ -329,6 +344,7 @@ WEBPDIR=$(MOUNT_DIR)/thirdparty/libwebp
 CURLDIR=$(MOUNT_DIR)/thirdparty/libcurl
 OGGDIR=$(MOUNT_DIR)/thirdparty/libogg
 VORBISDIR=$(MOUNT_DIR)/thirdparty/libvorbis
+OPUSDIR=$(MOUNT_DIR)/thirdparty/libopus
 MADDIR=$(MOUNT_DIR)/thirdparty/libmad
 FLACDIR=$(MOUNT_DIR)/thirdparty/libflac
 OPENALDIR=$(MOUNT_DIR)/thirdparty/libopenal
@@ -366,6 +382,10 @@ ifneq ($(call bin_path, $(PKG_CONFIG)),)
     VORBIS_CFLAGS ?= $(shell $(PKG_CONFIG) --silence-errors --cflags vorbisfile || true)
     VORBIS_LIBS ?= $(shell $(PKG_CONFIG) --silence-errors --libs vorbisfile || echo -lvorbisfile)
   endif
+  ifeq ($(USE_SYSTEM_OPUS),1)
+    OPUS_CFLAGS ?= $(shell $(PKG_CONFIG) --silence-errors --cflags opus || true)
+    OPUS_LIBS ?= $(shell $(PKG_CONFIG) --silence-errors --libs opus || echo -lopus)
+  endif
   ifeq ($(USE_SYSTEM_MP3),1)
     MAD_CFLAGS ?= $(shell $(PKG_CONFIG) --silence-errors --cflags mad || true)
     MAD_LIBS ?= $(shell $(PKG_CONFIG) --silence-errors --libs mad || echo -lmad)
@@ -400,7 +420,7 @@ ifeq ($(OGG_CFLAGS),)
   OGG_CFLAGS = -I$(OGGDIR)/include
 endif
 ifeq ($(VORBIS_CFLAGS),)
-  VORBIS_CFLAGS = -I$(VORBISDIR)/include -I$(VORBISDIR)/lib
+  VORBIS_CFLAGS = -I$(VORBISDIR)/include
 endif
 ifeq ($(USE_SYSTEM_OGG),1)
   ifeq ($(OGG_LIBS),)
@@ -411,6 +431,16 @@ ifeq ($(USE_SYSTEM_VORBIS),1)
   ifeq ($(VORBIS_LIBS),)
     VORBIS_LIBS = -lvorbisfile
   endif
+endif
+
+# supply some reasonable defaults for opus
+ifeq ($(USE_SYSTEM_OPUS),1)
+  ifeq ($(OPUS_LIBS),)
+    OPUS_LIBS = -lopus
+  endif
+else
+  OPUS_CFLAGS = -DOPUS_BUILD -DHAVE_LRINTF -DFLOATING_POINT -DFLOAT_APPROX -DUSE_ALLOCA \
+      -I$(OPUSDIR)/include -I$(OPUSDIR)/celt -I$(OPUSDIR)/silk -I$(OPUSDIR)/silk/float
 endif
 
 # supply some reasonable defaults for mp3
@@ -441,7 +471,7 @@ endif
 
 # supply some reasonable defaults for flac
 ifeq ($(FLAC_CFLAGS),)
-  FLAC_CFLAGS = -I$(FLACDIR)/include -I$(FLACDIR)/src/include
+  FLAC_CFLAGS = -I$(FLACDIR)/include
 endif
 ifeq ($(USE_SYSTEM_FLAC),1)
   ifeq ($(FLAC_LIBS),)
@@ -544,6 +574,14 @@ endif
 
 ifeq ($(USE_OGG_VORBIS),1)
   BASE_CFLAGS += -DUSE_OGG_VORBIS
+endif
+
+ifeq ($(USE_OPUS),1)
+  BASE_CFLAGS += -DUSE_OPUS
+endif
+
+ifeq ($(USE_VOIP),1)
+  BASE_CFLAGS += -DUSE_VOIP
 endif
 
 ifeq ($(USE_MP3),1)
@@ -729,6 +767,11 @@ ifdef MINGW
     CLIENT_LDFLAGS += $(OGG_LIBS) $(VORBIS_LIBS)
   endif
 
+  ifeq ($(USE_OPUS),1)
+    BASE_CFLAGS += $(OPUS_CFLAGS)
+    CLIENT_LDFLAGS += $(OPUS_LIBS)
+  endif
+
   ifeq ($(USE_MP3),1)
     BASE_CFLAGS += $(MAD_CFLAGS)
     CLIENT_LDFLAGS += $(MAD_LIBS)
@@ -848,6 +891,11 @@ ifeq ($(COMPILE_PLATFORM),darwin)
   ifeq ($(USE_OGG_VORBIS),1)
     BASE_CFLAGS += $(OGG_CFLAGS) $(VORBIS_CFLAGS)
     CLIENT_LDFLAGS += $(OGG_LIBS) $(VORBIS_LIBS)
+  endif
+
+  ifeq ($(USE_OPUS),1)
+    BASE_CFLAGS += $(OPUS_CFLAGS)
+    CLIENT_LDFLAGS += $(OPUS_LIBS)
   endif
 
   ifeq ($(USE_MP3),1)
@@ -980,6 +1028,11 @@ else
     CLIENT_LDFLAGS += $(OGG_LIBS) $(VORBIS_LIBS)
   endif
 
+  ifeq ($(USE_OPUS),1)
+    BASE_CFLAGS += $(OPUS_CFLAGS)
+    CLIENT_LDFLAGS += $(OPUS_LIBS)
+  endif
+
   ifeq ($(USE_MP3),1)
     BASE_CFLAGS += $(MAD_CFLAGS)
     CLIENT_LDFLAGS += $(MAD_LIBS)
@@ -1089,12 +1142,12 @@ endef
 
 define DO_VORBIS_CC
 $(echo_cmd) "CC $<"
-$(Q)$(CC) $(CFLAGS) -w -o $@ -c $<
+$(Q)$(CC) -I$(VORBISDIR)/lib $(CFLAGS) -w -o $@ -c $<
 endef
 
 define DO_FLAC_CC
 $(echo_cmd) "CC $<"
-$(Q)$(CC) $(CFLAGS) -DPACKAGE_VERSION=\"1.4.3\" -o $@ -c $<
+$(Q)$(CC) -I$(FLACDIR)/src/include $(CFLAGS) -DPACKAGE_VERSION=\"1.4.3\" -o $@ -c $<
 endef
 
 define DO_AS
@@ -1251,6 +1304,9 @@ ifeq ($(USE_SYSTEM_OGG),0)
 endif
 ifeq ($(USE_SYSTEM_VORBIS),0)
 	@if [ ! -d $(B)/client/vorbis ];then $(MKDIR) $(B)/client/vorbis;fi
+endif
+ifeq ($(USE_SYSTEM_OPUS),0)
+	@if [ ! -d $(B)/client/opus ];then $(MKDIR) $(B)/client/opus;fi
 endif
 ifeq ($(USE_SYSTEM_MP3),0)
 	@if [ ! -d $(B)/client/libmad ];then $(MKDIR) $(B)/client/libmad;fi
@@ -1445,6 +1501,149 @@ VORBISOBJ = \
 endif
 endif
 
+ifeq ($(USE_OPUS),1)
+ifeq ($(USE_SYSTEM_OPUS),0)
+OPUSOBJ = \
+  $(B)/client/opus/analysis.o \
+  $(B)/client/opus/mlp.o \
+  $(B)/client/opus/mlp_data.o \
+  $(B)/client/opus/opus.o \
+  $(B)/client/opus/opus_decoder.o \
+  $(B)/client/opus/opus_encoder.o \
+  $(B)/client/opus/opus_multistream.o \
+  $(B)/client/opus/opus_multistream_encoder.o \
+  $(B)/client/opus/opus_multistream_decoder.o \
+  $(B)/client/opus/repacketizer.o \
+  $(B)/client/opus/extensions.o \
+  \
+  $(B)/client/opus/bands.o \
+  $(B)/client/opus/celt.o \
+  $(B)/client/opus/cwrs.o \
+  $(B)/client/opus/entcode.o \
+  $(B)/client/opus/entdec.o \
+  $(B)/client/opus/entenc.o \
+  $(B)/client/opus/kiss_fft.o \
+  $(B)/client/opus/laplace.o \
+  $(B)/client/opus/mathops.o \
+  $(B)/client/opus/mdct.o \
+  $(B)/client/opus/modes.o \
+  $(B)/client/opus/pitch.o \
+  $(B)/client/opus/celt_encoder.o \
+  $(B)/client/opus/celt_decoder.o \
+  $(B)/client/opus/celt_lpc.o \
+  $(B)/client/opus/quant_bands.o \
+  $(B)/client/opus/rate.o \
+  $(B)/client/opus/vq.o \
+  \
+  $(B)/client/opus/CNG.o \
+  $(B)/client/opus/code_signs.o \
+  $(B)/client/opus/init_decoder.o \
+  $(B)/client/opus/decode_core.o \
+  $(B)/client/opus/decode_frame.o \
+  $(B)/client/opus/decode_parameters.o \
+  $(B)/client/opus/decode_indices.o \
+  $(B)/client/opus/decode_pulses.o \
+  $(B)/client/opus/decoder_set_fs.o \
+  $(B)/client/opus/dec_API.o \
+  $(B)/client/opus/enc_API.o \
+  $(B)/client/opus/encode_indices.o \
+  $(B)/client/opus/encode_pulses.o \
+  $(B)/client/opus/gain_quant.o \
+  $(B)/client/opus/interpolate.o \
+  $(B)/client/opus/LP_variable_cutoff.o \
+  $(B)/client/opus/NLSF_decode.o \
+  $(B)/client/opus/NSQ.o \
+  $(B)/client/opus/NSQ_del_dec.o \
+  $(B)/client/opus/PLC.o \
+  $(B)/client/opus/shell_coder.o \
+  $(B)/client/opus/tables_gain.o \
+  $(B)/client/opus/tables_LTP.o \
+  $(B)/client/opus/tables_NLSF_CB_NB_MB.o \
+  $(B)/client/opus/tables_NLSF_CB_WB.o \
+  $(B)/client/opus/tables_other.o \
+  $(B)/client/opus/tables_pitch_lag.o \
+  $(B)/client/opus/tables_pulses_per_block.o \
+  $(B)/client/opus/VAD.o \
+  $(B)/client/opus/control_audio_bandwidth.o \
+  $(B)/client/opus/quant_LTP_gains.o \
+  $(B)/client/opus/VQ_WMat_EC.o \
+  $(B)/client/opus/HP_variable_cutoff.o \
+  $(B)/client/opus/NLSF_encode.o \
+  $(B)/client/opus/NLSF_VQ.o \
+  $(B)/client/opus/NLSF_unpack.o \
+  $(B)/client/opus/NLSF_del_dec_quant.o \
+  $(B)/client/opus/process_NLSFs.o \
+  $(B)/client/opus/stereo_LR_to_MS.o \
+  $(B)/client/opus/stereo_MS_to_LR.o \
+  $(B)/client/opus/check_control_input.o \
+  $(B)/client/opus/control_SNR.o \
+  $(B)/client/opus/init_encoder.o \
+  $(B)/client/opus/control_codec.o \
+  $(B)/client/opus/A2NLSF.o \
+  $(B)/client/opus/ana_filt_bank_1.o \
+  $(B)/client/opus/biquad_alt.o \
+  $(B)/client/opus/bwexpander_32.o \
+  $(B)/client/opus/bwexpander.o \
+  $(B)/client/opus/debug.o \
+  $(B)/client/opus/decode_pitch.o \
+  $(B)/client/opus/inner_prod_aligned.o \
+  $(B)/client/opus/lin2log.o \
+  $(B)/client/opus/log2lin.o \
+  $(B)/client/opus/LPC_analysis_filter.o \
+  $(B)/client/opus/LPC_fit.o \
+  $(B)/client/opus/LPC_inv_pred_gain.o \
+  $(B)/client/opus/table_LSF_cos.o \
+  $(B)/client/opus/NLSF2A.o \
+  $(B)/client/opus/NLSF_stabilize.o \
+  $(B)/client/opus/NLSF_VQ_weights_laroia.o \
+  $(B)/client/opus/pitch_est_tables.o \
+  $(B)/client/opus/resampler.o \
+  $(B)/client/opus/resampler_down2_3.o \
+  $(B)/client/opus/resampler_down2.o \
+  $(B)/client/opus/resampler_private_AR2.o \
+  $(B)/client/opus/resampler_private_down_FIR.o \
+  $(B)/client/opus/resampler_private_IIR_FIR.o \
+  $(B)/client/opus/resampler_private_up2_HQ.o \
+  $(B)/client/opus/resampler_rom.o \
+  $(B)/client/opus/sigm_Q15.o \
+  $(B)/client/opus/sort.o \
+  $(B)/client/opus/sum_sqr_shift.o \
+  $(B)/client/opus/stereo_decode_pred.o \
+  $(B)/client/opus/stereo_encode_pred.o \
+  $(B)/client/opus/stereo_find_predictor.o \
+  $(B)/client/opus/stereo_quant_pred.o \
+  \
+  $(B)/client/opus/apply_sine_window_FLP.o \
+  $(B)/client/opus/corrMatrix_FLP.o \
+  $(B)/client/opus/encode_frame_FLP.o \
+  $(B)/client/opus/find_LPC_FLP.o \
+  $(B)/client/opus/find_LTP_FLP.o \
+  $(B)/client/opus/find_pitch_lags_FLP.o \
+  $(B)/client/opus/find_pred_coefs_FLP.o \
+  $(B)/client/opus/LPC_analysis_filter_FLP.o \
+  $(B)/client/opus/LTP_analysis_filter_FLP.o \
+  $(B)/client/opus/LTP_scale_ctrl_FLP.o \
+  $(B)/client/opus/noise_shape_analysis_FLP.o \
+  $(B)/client/opus/process_gains_FLP.o \
+  $(B)/client/opus/regularize_correlations_FLP.o \
+  $(B)/client/opus/residual_energy_FLP.o \
+  $(B)/client/opus/warped_autocorrelation_FLP.o \
+  $(B)/client/opus/wrappers_FLP.o \
+  $(B)/client/opus/autocorrelation_FLP.o \
+  $(B)/client/opus/burg_modified_FLP.o \
+  $(B)/client/opus/bwexpander_FLP.o \
+  $(B)/client/opus/energy_FLP.o \
+  $(B)/client/opus/inner_product_FLP.o \
+  $(B)/client/opus/k2a_FLP.o \
+  $(B)/client/opus/LPC_inv_pred_gain_FLP.o \
+  $(B)/client/opus/pitch_analysis_core_FLP.o \
+  $(B)/client/opus/scale_copy_vector_FLP.o \
+  $(B)/client/opus/scale_vector_FLP.o \
+  $(B)/client/opus/schur_FLP.o \
+  $(B)/client/opus/sort_FLP.o
+endif
+endif
+
 ifeq ($(USE_MP3),1)
 ifeq ($(USE_SYSTEM_MP3),0)
 MP3OBJ = \
@@ -1577,6 +1776,10 @@ endif
 ifeq ($(USE_OGG_VORBIS),1)
   Q3OBJ += $(OGGOBJ) $(VORBISOBJ) \
     $(B)/client/snd_codec_ogg.o
+endif
+
+ifeq ($(USE_OPUS),1)
+  Q3OBJ += $(OPUSOBJ)
 endif
 
 ifeq ($(USE_MP3),1)
@@ -1865,6 +2068,18 @@ $(B)/client/ogg/%.o: $(OGGDIR)/src/%.c
 
 $(B)/client/vorbis/%.o: $(VORBISDIR)/lib/%.c
 	$(DO_VORBIS_CC)
+
+$(B)/client/opus/%.o: $(OPUSDIR)/src/%.c
+	$(DO_CC)
+
+$(B)/client/opus/%.o: $(OPUSDIR)/celt/%.c
+	$(DO_CC)
+
+$(B)/client/opus/%.o: $(OPUSDIR)/silk/%.c
+	$(DO_CC)
+
+$(B)/client/opus/%.o: $(OPUSDIR)/silk/float/%.c
+	$(DO_CC)
 
 $(B)/client/libmad/%.o: $(MADDIR)/%.c
 	$(DO_CC)

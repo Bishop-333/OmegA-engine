@@ -407,7 +407,7 @@ static void SCR_DrawVoipMeter( void ) {
 		return;  // player doesn't want to show meter at all.
 	else if (!cl_voipSend->integer)
 		return;  // not recording at the moment.
-	else if (clc.state != CA_ACTIVE)
+	else if (cls.state != CA_ACTIVE)
 		return;  // not connected to a server.
 	else if (!clc.voipEnabled)
 		return;  // server doesn't support VoIP.

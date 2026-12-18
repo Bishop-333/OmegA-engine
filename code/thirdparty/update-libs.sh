@@ -50,6 +50,12 @@ prepare "libvorbis" \
     "\./((include|lib)/.*\.[ch]|COPYING)" \
     "\./lib/(barkmel|psytune|tone|vorbisenc)\.c"
 
+prepare "libopus" \
+    "https://github.com/xiph/opus/archive/refs/tags/v${OPUS_VERSION}.tar.gz" \
+    "" \
+    "\./((include|celt|silk(/float)?|src)/[^/]*\.[ch]|COPYING)" \
+    "\./(celt/(fixed_.*|opus_custom_demo\.c|static_modes_fixed.*|static_modes_float_arm_ne10\.h)|src/(opus_demo|opus_compare|repacketizer_demo|mapping_matrix|opus_projection_.*)\.c|src/(mapping_matrix|tansig_table)\.h)"
+
 prepare "libflac" \
     "https://downloads.xiph.org/releases/flac/flac-${FLAC_VERSION}.tar.xz" \
     "mv src/libFLAC . && rm -rf src && mv libFLAC src" \

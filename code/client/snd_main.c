@@ -65,6 +65,14 @@ static qboolean S_ValidSoundInterface( const soundInterface_t *s )
 	if( !s->SoundInfo ) return qfalse;
 	if( !s->SoundList ) return qfalse;
 
+#ifdef USE_VOIP
+	if( !s->StartCapture ) return qfalse;
+	if( !s->AvailableCaptureSamples ) return qfalse;
+	if( !s->Capture ) return qfalse;
+	if( !s->StopCapture ) return qfalse;
+	if( !s->MasterGain ) return qfalse;
+#endif
+
 	return qtrue;
 }
 
@@ -344,6 +352,74 @@ static void S_SoundList( void )
 		si.SoundList();
 	}
 }
+
+
+#ifdef USE_VOIP
+/*
+=================
+S_StartCapture
+=================
+*/
+void S_StartCapture( void )
+{
+	if( si.StartCapture ) {
+		si.StartCapture( );
+	}
+}
+
+
+/*
+=================
+S_AvailableCaptureSamples
+=================
+*/
+int S_AvailableCaptureSamples( void )
+{
+	if( si.AvailableCaptureSamples ) {
+		return si.AvailableCaptureSamples( );
+	}
+	return 0;
+}
+
+
+/*
+=================
+S_Capture
+=================
+*/
+void S_Capture( int samples, byte *data )
+{
+	if( si.Capture ) {
+		si.Capture( samples, data );
+	}
+}
+
+
+/*
+=================
+S_StopCapture
+=================
+*/
+void S_StopCapture( void )
+{
+	if( si.StopCapture ) {
+		si.StopCapture( );
+	}
+}
+
+
+/*
+=================
+S_MasterGain
+=================
+*/
+void S_MasterGain( float gain )
+{
+	if( si.MasterGain ) {
+		si.MasterGain( gain );
+	}
+}
+#endif
 
 //=============================================================================
 
