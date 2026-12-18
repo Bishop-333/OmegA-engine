@@ -31,6 +31,7 @@ Go to [Releases](../../releases) section to download latest binaries for your pl
 * non-intrusive support for SDL3 backend (video, audio, input with gamepad support), selectable at compile time (based on [timangus](https://github.com/timangus)'s work on [ioquake3](https://github.com/ioquake/ioq3))
 * OpenAL sound API support (multiple speaker support and better sound quality)
 * Optional Ogg Vorbis support
+* Optional VoIP support with Opus
 * libjpeg-turbo support (JPEG image codec that uses SIMD instructions to accelerate baseline JPEG compression and decompression)
 * zlib-ng support (zlib replacement with optimizations for "next generation" systems)
 * [QWFWD](https://www.quakeworld.nu/wiki/QWfwd) proxy support from [fX3](https://codeberg.org/ChannelZ/fX3), [list of servers](https://www.quakeservers.net//quakeworld/servers/t=proxy/)
