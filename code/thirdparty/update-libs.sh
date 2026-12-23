@@ -104,10 +104,10 @@ cp x64/SDL3.dll "${CODE}/libsdl/windows/mingw/lib64/"
 
 if [ "$(uname)" = "Darwin" ]; then
     curl -sL "https://github.com/libsdl-org/SDL/releases/download/release-${SDL_VERSION}/SDL3-${SDL_VERSION}.dmg" -o SDL3-${SDL_VERSION}.dmg
-    hdiutil attach -nobrowse -mountpoint mnt SDL3-${SDL_VERSION}.dmg
+    diskutil image attach --mountOptions nobrowse --mountPoint mnt SDL3-${SDL_VERSION}.dmg
     mkdir -p "${CODE}/libsdl/macosx"
     cp mnt/SDL3.xcframework/macos-arm64_x86_64/SDL3.framework/Versions/A/SDL3 ${CODE}/libsdl/macosx/libSDL3.0.dylib
-    hdiutil detach mnt
+    diskutil eject mnt
     install_name_tool -id @executable_path/libSDL3.0.dylib ${CODE}/libsdl/macosx/libSDL3.0.dylib
     codesign --force --sign - ${CODE}/libsdl/macosx/libSDL3.0.dylib
 fi
