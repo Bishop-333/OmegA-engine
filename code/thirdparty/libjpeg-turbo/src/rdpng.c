@@ -19,7 +19,7 @@
 
 #include "cmyk.h"
 #include "cdjpeg.h"             /* Common decls for cjpeg/djpeg applications */
-#include "spng/spng.h"
+#include <spng.h>
 
 #if defined(PNG_SUPPORTED) && \
     (BITS_IN_JSAMPLE != 16 || defined(C_LOSSLESS_SUPPORTED))
@@ -499,6 +499,8 @@ start_input_png(j_compress_ptr cinfo, cjpeg_source_ptr sinfo)
   if (sinfo->max_pixels &&
       (unsigned long long)ihdr.width * ihdr.height > sinfo->max_pixels)
     ERREXIT1(cinfo, JERR_IMAGE_TOO_BIG, sinfo->max_pixels);
+  if (ihdr.interlace_method != 0)
+    ERREXIT(cinfo, JERR_PNG_INTERLACED);
 
   cinfo->image_width = (JDIMENSION)ihdr.width;
   cinfo->image_height = (JDIMENSION)ihdr.height;

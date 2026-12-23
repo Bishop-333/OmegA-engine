@@ -14,7 +14,7 @@ if(CMAKE_C_FLAGS_RELWITHDEBINFO)
 endif()
 
 project(libjpeg-turbo C)
-set(VERSION 3.2.1)
+set(VERSION 3.2.2)
 set(COPYRIGHT_YEAR "1991-2026")
 string(REPLACE "." ";" VERSION_TRIPLET ${VERSION})
 list(GET VERSION_TRIPLET 0 VERSION_MAJOR)
@@ -756,6 +756,7 @@ if(WITH_TURBOJPEG OR WITH_TOOLS OR WITH_TESTS)
     boolean_number(WITH_SYSTEM_ZLIB)
     report_option(WITH_SYSTEM_ZLIB "System-supplied zlib")
     add_subdirectory(src/spng)
+    include_directories(${CMAKE_SOURCE_DIR}/src/spng)
     set(SPNG_STATIC_SOURCES $<TARGET_OBJECTS:spng-static>)
     unset(SPNG_LIBRARY)
   endif()
@@ -963,7 +964,6 @@ if(ENABLE_STATIC)
       else()
         target_include_directories(bmpsizetest-static PRIVATE
           ${CMAKE_SOURCE_DIR}/src/spng/zlib)
-        target_compile_definitions(bmpsizetest-static PRIVATE Z_PREFIX)
       endif()
     endif()
   endif()
@@ -2053,7 +2053,8 @@ if(WITH_TURBOJPEG)
     DESTINATION ${CMAKE_INSTALL_DOCDIR} COMPONENT doc)
 endif()
 if(WITH_JNA)
-  install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/jna/TJ.java
+  install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/jna/README.md
+    ${CMAKE_CURRENT_SOURCE_DIR}/jna/TJ.java
     ${CMAKE_CURRENT_SOURCE_DIR}/jna/TJComp.java
     ${CMAKE_CURRENT_SOURCE_DIR}/jna/TJDecomp.java
     ${CMAKE_CURRENT_SOURCE_DIR}/jna/TJTran.java

@@ -63,7 +63,7 @@ prepare "libz-ng" \
     "\./(\..*|(doc|test|tools|win32)/.*)"
 
 prepare "libjpeg-turbo" \
-    "https://github.com/libjpeg-turbo/libjpeg-turbo/archive/refs/tags/${JPEG_VERSION}.tar.gz" \
+    "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/${JPEG_VERSION}/libjpeg-turbo-${JPEG_VERSION}.tar.gz" \
     "" \
     "" \
     "\./(\..*|(doc/html|fuzz|jna|sharedlib|test|testimages)/.*)"
