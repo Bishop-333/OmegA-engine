@@ -29,9 +29,8 @@ Build with either `make ARCH=x86` or `make ARCH=x86_64` commands depending on yo
 
 You may need to run the following commands to install packages (using a fresh ubuntu installation as example):
 
-* sudo apt install make gcc libcurl4-openssl-dev mesa-common-dev
-* sudo apt install libxxf86dga-dev libxrandr-dev libxxf86vm-dev libasound-dev
-* sudo apt install libsdl3-dev
+* sudo apt install build-essential cmake nasm
+* sudo apt install libcurl4-openssl-dev libopenal-dev libsdl3-dev
 
 Build with: `make`
 
@@ -45,7 +44,8 @@ Copy the resulting binaries from created `build` directory or use command:
 
 Install the build dependencies:
 
-* apt install libsdl3-dev libxxf86dga-dev libcurl4-openssl-dev
+* apt install cmake
+* apt install libsdl3-dev libopenal-dev libcurl4-openssl-dev
 
 Build with: `make`
 
@@ -57,12 +57,11 @@ Copy the resulting binaries from created `build` directory or use command:
 
 ### macos
 
-* `brew install molten-vk` or install Vulkan SDK to use MoltenVK library
-* SDL3 is bundled by default (`USE_LOCAL_HEADERS=1`); to use a system framework instead, install SDL3.framework to `/Library/Frameworks` and pass `USE_LOCAL_HEADERS=0`
+* SDL3, OpenAL, and MoltenVK are bundled by default (`USE_LOCAL_HEADERS=1`)
 
-Build with: `make` (binaries only) or `make app` (creates `build/release-darwin-<arch>/OmegA.app`)
+Build with: `make` (binaries only), `make app` (creates `build/release-darwin-<arch>/OmegA.app`), or `./make-macosx-ub2.sh` (creates `build/release-darwin-universal2/OmegA.app`)
 
-Copy the resulting binaries or `OmegA.app` bundle from the `build` directory to your Quake 3 folder (e.g. launch mods with `open -n OmegA.app --args +set fs_game ratmod`)
+Copy the resulting binaries or `OmegA.app` bundle from the `build` directory to your OpenArena folder (e.g. launch mods with `open -n OmegA.app --args +set fs_game ratmod`)
 
 ---
 
@@ -95,7 +94,7 @@ Several Makefile options are available for linux/mingw/macos builds:
 
 `BUILD_SERVER=1` - build dedicated server executable, enabled by default
 
-`USE_SDL=0`- use SDL3 backend for video, audio, input subsystems, enabled by default, enforced for macos
+`USE_SDL=1` - use SDL3 backend for video, audio, input subsystems, enabled by default, enforced for macos
 
 `USE_VULKAN=1` - build vulkan modular renderer, enabled by default
 
@@ -103,7 +102,7 @@ Several Makefile options are available for linux/mingw/macos builds:
 
 `USE_RENDERER_DLOPEN=1` - do not link single renderer into client binary, compile all enabled renderers as dynamic libraries and allow to switch them on the fly via `\cl_renderer` cvar, enabled by default
 
-`RENDERER_DEFAULT=opengl` - set default value for `\cl_renderer` cvar or use selected renderer for static build for `USE_RENDERER_DLOPEN=0`, valid options are `opengl`, `vulkan`
+`RENDERER_DEFAULT=vulkan` - set default value for `\cl_renderer` cvar or use selected renderer for static build for `USE_RENDERER_DLOPEN=0`, valid options are `opengl`, `vulkan`
 
 `USE_SYSTEM_JPEG=0` - use current system JPEG library, disabled by default
 
