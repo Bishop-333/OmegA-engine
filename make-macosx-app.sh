@@ -56,6 +56,13 @@ if [ "$2" != "" ]; then
 	fi
 fi
 
+cd "$(dirname "$0")" || exit 1
+
+if [ ! -f Makefile ]; then
+	echo "$0 must be run from the OmegA build directory"
+	exit 1
+fi
+
 # symlinkArch() creates a symlink with the architecture suffix.
 # meant for universal binaries, but also handles the way this script generates
 # application bundles for a single architecture as well.
@@ -232,13 +239,6 @@ for ARCH in $SEARCH_ARCHS; do
 done
 
 # final preparations and checks before attempting to make the application bundle
-cd `dirname $0`
-
-if [ ! -f Makefile ]; then
-	echo "$0 must be run from the omega build directory"
-	exit 1
-fi
-
 if [ "${OMG_CLIENT_ARCHS}" == "" ]; then
 	echo "$0: no omega binary architectures were found for target '${TARGET_NAME}'"
 	exit 1
@@ -327,8 +327,14 @@ PLIST="<?xml version=\"1.0\" encoding=\"UTF-8\"?>
     <string>${OMG_VERSION}</string>
     <key>CFBundleVersion</key>
     <string>${OMG_VERSION}</string>
+    <key>CGDisableCoalescedUpdates</key>
+    <true/>"
+
+if [ -n "${MACOSX_DEPLOYMENT_TARGET}" ]; then
+PLIST="${PLIST}
     <key>LSMinimumSystemVersion</key>
     <string>${MACOSX_DEPLOYMENT_TARGET}</string>"
+fi
 
 if [ -n "${MACOSX_DEPLOYMENT_TARGET_X86_64}" ] || [ -n "${MACOSX_DEPLOYMENT_TARGET_ARM64}" ]; then
 	PLIST="${PLIST}

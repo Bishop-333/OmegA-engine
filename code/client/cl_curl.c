@@ -181,6 +181,7 @@ void CL_cURL_Shutdown( void )
 	qcurl_easy_getinfo = NULL;
 	qcurl_easy_duphandle = NULL;
 	qcurl_easy_reset = NULL;
+	qcurl_easy_strerror = NULL;
 
 	qcurl_multi_init = NULL;
 	qcurl_multi_add_handle = NULL;
@@ -363,8 +364,10 @@ void CL_cURL_BeginDownload( const char *localName, const char *remoteURL )
 	qcurl_easy_setopt_warn(clc.downloadCURL, CURLOPT_MAXREDIRS, 5);
 #if CURL_AT_LEAST_VERSION(7, 85, 0)
 	qcurl_easy_setopt_warn(clc.downloadCURL, CURLOPT_PROTOCOLS_STR, ALLOWED_PROTOCOLS_STR);
+	qcurl_easy_setopt_warn(clc.downloadCURL, CURLOPT_REDIR_PROTOCOLS_STR, ALLOWED_PROTOCOLS_STR);
 #else
 	qcurl_easy_setopt_warn(clc.downloadCURL, CURLOPT_PROTOCOLS, ALLOWED_PROTOCOLS);
+	qcurl_easy_setopt_warn(clc.downloadCURL, CURLOPT_REDIR_PROTOCOLS, ALLOWED_PROTOCOLS);
 #endif
 
 #ifdef CURL_MAX_READ_SIZE
@@ -468,6 +471,10 @@ const char* stristr( const char *source, const char *target )
 
 	while ( *++p2 )
 	{
+		if ( *pn == '\0' )
+		{
+			return NULL;
+		}
 		pn++;
 	}
 
@@ -699,7 +706,7 @@ void Com_DL_Cleanup( download_t *dl )
 	dl->Name[0] = '\0';
 	if ( dl->TempName[0] )
 	{
-		FS_Remove( dl->TempName );
+		FS_Remove( FS_BuildOSPath( Cvar_VariableString( "fs_homepath" ), dl->TempName, NULL ) );
 	}
 	dl->TempName[0] = '\0';
 	dl->progress[0] = '\0';
@@ -828,6 +835,8 @@ Com_DL_ValidFileName
 qboolean Com_DL_ValidFileName( const char *fileName )
 {
 	int c;
+	if ( strstr( fileName, ".." ) )
+		return qfalse;
 	while ( (c = *fileName++) != '\0' )
 	{
 		if ( c == '/' || c == '\\' || c == ':' )
@@ -849,18 +858,20 @@ static size_t Com_DL_HeaderCallback( void *ptr, size_t size, size_t nmemb, void 
 	char name[MAX_OSPATH];
 	char header[1024], *s, quote, *d;
 	download_t *dl;
+	size_t total;
 	int len;
 
-	if ( size*nmemb >= sizeof( header ) )
+	if ( size && nmemb > ( sizeof( header ) - 1 ) / size )
 	{
 		Com_Printf( S_COLOR_RED "Com_DL_HeaderCallback: header is too large.\n" );
 		return (size_t)-1;
 	}
 
+	total = size * nmemb;
 	dl = (download_t *)userdata;
 	
-	memcpy( header, ptr, size*nmemb+1 );
-	header[ size*nmemb ] = '\0';
+	memcpy( header, ptr, total );
+	header[ total ] = '\0';
 
 	//Com_Printf( "h: %s\n--------------------------\n", header );
 
@@ -903,7 +914,7 @@ static size_t Com_DL_HeaderCallback( void *ptr, size_t size, size_t nmemb, void 
 			FS_StripExt( name, ".pk3" );
 
 			// store in
-			strcpy( dl->Name, name );
+			Q_strncpyz( dl->Name, name, sizeof( dl->Name ) );
 		}
 	}
 
@@ -991,6 +1002,7 @@ qboolean Com_DL_Begin( download_t *dl, const char *localName, const char *remote
 	if ( !dl->Name[0] )
 	{
 		Com_Printf( S_COLOR_YELLOW " empty filename after extension strip.\n" );
+		Com_DL_Cleanup( dl );
 		return qfalse;
 	}
 
@@ -1025,8 +1037,10 @@ qboolean Com_DL_Begin( download_t *dl, const char *localName, const char *remote
 	dl->func.easy_setopt( dl->cURL, CURLOPT_MAXREDIRS, 5 );
 #if CURL_AT_LEAST_VERSION(7, 85, 0)
 	dl->func.easy_setopt( dl->cURL, CURLOPT_PROTOCOLS_STR, ALLOWED_PROTOCOLS_STR );
+	dl->func.easy_setopt( dl->cURL, CURLOPT_REDIR_PROTOCOLS_STR, ALLOWED_PROTOCOLS_STR );
 #else
 	dl->func.easy_setopt( dl->cURL, CURLOPT_PROTOCOLS, ALLOWED_PROTOCOLS );
+	dl->func.easy_setopt( dl->cURL, CURLOPT_REDIR_PROTOCOLS, ALLOWED_PROTOCOLS );
 #endif
 
 #ifdef CURL_MAX_READ_SIZE
@@ -1115,7 +1129,7 @@ qboolean Com_DL_Perform( download_t *dl )
 			Com_sprintf( name, sizeof( name ), "%s%c%s.%08x.pk3", dl->gameDir, PATH_SEP, dl->Name, n );
 
 			if ( FS_SV_FileExists( name ) )
-				FS_Remove( name );
+				FS_Remove( FS_BuildOSPath( Cvar_VariableString( "fs_homepath" ), name, NULL ) );
 
 			FS_SV_Rename( dl->TempName, name );
 		}
@@ -1144,9 +1158,7 @@ qboolean Com_DL_Perform( download_t *dl )
 		dl->func.easy_getinfo( msg->easy_handle, CURLINFO_RESPONSE_CODE, &code );
 		Com_Printf( S_COLOR_RED "Download Error: %s\nCode: %ld\n",
 			dl->func.easy_strerror( msg->data.result ), code );
-		strcpy( name, dl->TempName );
 		Com_DL_Cleanup( dl );
-		FS_Remove( name );
 		if ( autoDownload )
 		{
 			if ( cls.state == CA_CONNECTED )

@@ -61,7 +61,7 @@ SNDDMA_AudioCallback
 */
 static void SDLCALL SNDDMA_AudioCallback(void *userdata, SDL_AudioStream *stream, int additional_amount, int total_amount)
 {
-	if (!snd_inited || additional_amount <= 0) {
+	if (!snd_inited || additional_amount <= 0 || !dma.buffer || dmasize <= 0) {
 		return;
 	}
 
@@ -69,26 +69,23 @@ static void SDLCALL SNDDMA_AudioCallback(void *userdata, SDL_AudioStream *stream
 	if (pos >= dmasize)
 		dmapos = pos = 0;
 
-	int tobufend = dmasize - pos;  /* bytes to buffer's end. */
-	int len1 = additional_amount;
-	int len2 = 0;
-
-	if (len1 > tobufend)
+	int remaining = additional_amount;
+	while (remaining > 0)
 	{
-		len1 = tobufend;
-		len2 = additional_amount - len1;
+		int tobufend = dmasize - pos;  /* bytes to buffer's end. */
+		int chunk = remaining;
+		if (chunk > tobufend)
+			chunk = tobufend;
+		SDL_PutAudioStreamData(stream, dma.buffer + pos, chunk);
+		remaining -= chunk;
+		pos += chunk;
+		if (pos >= dmasize)
+			pos = 0;
 	}
-	SDL_PutAudioStreamData(stream, dma.buffer + pos, len1);
-	if (len2 <= 0)
-		dmapos += (len1 / (dma.samplebits/8));
-	else  /* wraparound? */
-	{
-		SDL_PutAudioStreamData(stream, dma.buffer, len2);
-		dmapos = (len2 / (dma.samplebits/8));
-	}
+	dmapos = pos / (dma.samplebits / 8);
 
-	if (dmapos >= dmasize)
-		dmapos = 0;
+	if (dmapos >= dma.samples)
+		dmapos %= dma.samples;
 }
 
 static const struct
@@ -229,13 +226,17 @@ qboolean SNDDMA_Init( void )
 	//  know if it's a good value overall, but at least we know it's
 	//  reasonable...this is why I let the user override.
 	tmp = s_sdlMixSamps->integer;
-	if ( !tmp )
+	if ( tmp <= 0 )
 		tmp = (sample_frames * obtained.channels) * 10;
+	if ( tmp < sample_frames * obtained.channels )
+		tmp = sample_frames * obtained.channels;
 
 	// samples must be divisible by number of channels
 	tmp -= tmp % obtained.channels;
 	// round up to next power of 2
 	tmp = log2pad( tmp, 1 );
+	if ( tmp < sample_frames * obtained.channels )
+		tmp *= 2;
 
 	dmapos = 0;
 	dma.samplebits = SDL_AUDIO_BITSIZE( obtained.format );
@@ -247,6 +248,14 @@ qboolean SNDDMA_Init( void )
 	dma.speed = obtained.freq;
 	dmasize = (dma.samples * (dma.samplebits/8));
 	dma.buffer = calloc(1, dmasize);
+	if ( !dma.buffer )
+	{
+		Com_Printf( "SNDDMA_Init: failed to allocate %i bytes for DMA buffer\n", dmasize );
+		SDL_CloseAudioDevice( sdlPlaybackDevice );
+		sdlPlaybackDevice = 0;
+		SDL_QuitSubSystem( SDL_INIT_AUDIO );
+		return qfalse;
+	}
 
 #ifdef USE_SDL_AUDIO_CAPTURE
 	// !!! FIXME: some of these SDL_OpenAudioDevice() values should be cvars.

@@ -602,8 +602,8 @@ static void IN_InitJoystick( void )
 	// Print list and build cvar to allow ui to select joystick.
 	while (joysticks[i] != 0)
 	{
-		const char *name = SDL_GetJoystickNameForID(joysticks[i]);
-		Q_strcat(buf, sizeof(buf), name ? name : "Unknown");
+		const char *joyName = SDL_GetJoystickNameForID(joysticks[i]);
+		Q_strcat(buf, sizeof(buf), joyName ? joyName : "");
 		Q_strcat(buf, sizeof(buf), "\n");
 		i++;
 	}
@@ -867,12 +867,18 @@ static void IN_GamepadMove( void )
 		int oldAxis = stick_state.oldaaxes[i];
 
 		// Smoothly ramp from dead zone to maximum value
-		float f = ((float)abs(axis) / 32767.0f - in_joystickThreshold->value) / (1.0f - in_joystickThreshold->value);
+		{
+			float thresh = in_joystickThreshold->value;
+			float f;
+			if (thresh < 0.0f) thresh = 0.0f;
+			if (thresh >= 0.999f) thresh = 0.999f;
+			f = ((float)abs(axis) / 32767.0f - thresh) / (1.0f - thresh);
 
-		if (f < 0.0f)
-			f = 0.0f;
+			if (f < 0.0f)
+				f = 0.0f;
 
-		axis = (int)(32767 * ((axis < 0) ? -f : f));
+			axis = (int)(32767 * ((axis < 0) ? -f : f));
+		}
 
 		if (axis != oldAxis)
 		{
@@ -1134,15 +1140,15 @@ static void IN_JoyMove( void )
 		}
 		else
 		{
-			if (total > 16) total = 16;
+			if (total > 8) total = 8;
 			for (i = 0; i < total; i++)
 			{
 				Sint16 axis = SDL_GetJoystickAxis(stick, i);
 				float f = ( (float) axis ) / 32767.0f;
 				if( f < -in_joystickThreshold->value ) {
-					axes |= ( 1 << ( i * 2 ) );
+					axes |= ( 1u << ( i * 2 ) );
 				} else if( f > in_joystickThreshold->value ) {
-					axes |= ( 1 << ( ( i * 2 ) + 1 ) );
+					axes |= ( 1u << ( ( i * 2 ) + 1 ) );
 				}
 			}
 		}
@@ -1331,20 +1337,23 @@ void HandleEvents( void )
 						int utf32 = 0;
 
 						if( ( *c & 0x80 ) == 0 )
-							utf32 = *c++;
+							utf32 = (unsigned char)*c++;
 						else if( ( *c & 0xE0 ) == 0xC0 ) // 110x xxxx
 						{
+							if ( !c[1] ) break;
 							utf32 |= ( *c++ & 0x1F ) << 6;
 							utf32 |= ( *c++ & 0x3F );
 						}
 						else if( ( *c & 0xF0 ) == 0xE0 ) // 1110 xxxx
 						{
+							if ( !c[1] || !c[2] ) break;
 							utf32 |= ( *c++ & 0x0F ) << 12;
 							utf32 |= ( *c++ & 0x3F ) << 6;
 							utf32 |= ( *c++ & 0x3F );
 						}
 						else if( ( *c & 0xF8 ) == 0xF0 ) // 1111 0xxx
 						{
+							if ( !c[1] || !c[2] || !c[3] ) break;
 							utf32 |= ( *c++ & 0x07 ) << 18;
 							utf32 |= ( *c++ & 0x3F ) << 12;
 							utf32 |= ( *c++ & 0x3F ) << 6;

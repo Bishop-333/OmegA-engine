@@ -588,7 +588,10 @@ static void vk_create_swapchain( VkPhysicalDevice physical_device, VkDevice devi
 	desc.imageArrayLayers = 1;
 	desc.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
 	if ( !vk.fboActive ) {
-		desc.imageUsage |= VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+		desc.imageUsage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+		if ( vk.clearAttachment ) {
+			desc.imageUsage |= VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+		}
 	}
 	desc.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
 	desc.queueFamilyIndexCount = 0;
@@ -596,6 +599,18 @@ static void vk_create_swapchain( VkPhysicalDevice physical_device, VkDevice devi
 	desc.preTransform = surface_caps.currentTransform;
 	//desc.compositeAlpha = get_composite_alpha( surface_caps.supportedCompositeAlpha );
 	desc.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+#ifdef __APPLE__
+	// On macOS, an opaque fullscreen CAMetalLayer enters Direct-to-Display scanout,
+	// which can starve the 3-drawable pool under IMMEDIATE presentation at high
+	// framerates and cause periodic VBlank stalls in nextDrawable. Using a non-opaque
+	// composite alpha keeps presentation composited over the opaque NSWindow backing.
+	if ( present_mode == VK_PRESENT_MODE_IMMEDIATE_KHR ) {
+		if ( surface_caps.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR )
+			desc.compositeAlpha = VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR;
+		else if ( surface_caps.supportedCompositeAlpha & VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR )
+			desc.compositeAlpha = VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR;
+	}
+#endif
 	desc.presentMode = present_mode;
 	desc.clipped = VK_TRUE;
 	desc.oldSwapchain = VK_NULL_HANDLE;
