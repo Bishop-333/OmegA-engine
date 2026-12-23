@@ -419,10 +419,10 @@ void Con_CheckResize( console_t *con )
 
 	con->viswidth = cls.glconfig.vidWidth;
 
-	smallchar_width = SMALLCHAR_WIDTH * scale * cls.con_factor;
-	smallchar_height = SMALLCHAR_HEIGHT * scale * cls.con_factor;
-	bigchar_width = BIGCHAR_WIDTH * scale * cls.con_factor;
-	bigchar_height = BIGCHAR_HEIGHT * scale * cls.con_factor;
+	smallchar_width = MAX( 1, (int)( SMALLCHAR_WIDTH * scale * cls.con_factor ) );
+	smallchar_height = MAX( 1, (int)( SMALLCHAR_HEIGHT * scale * cls.con_factor ) );
+	bigchar_width = MAX( 1, (int)( BIGCHAR_WIDTH * scale * cls.con_factor ) );
+	bigchar_height = MAX( 1, (int)( BIGCHAR_HEIGHT * scale * cls.con_factor ) );
 
 	if ( cls.glconfig.vidWidth == 0 ) // video hasn't been initialized yet
 	{
