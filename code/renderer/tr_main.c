@@ -754,8 +754,9 @@ static qboolean R_GetPortalOrientations( const drawSurf_t *drawSurf, int entityN
 	int			i;
 	cplane_t	originalPlane, plane;
 	trRefEntity_t	*e;
-	float		d;
-	vec3_t		transformed;
+	float		d, maxDistSq;
+	vec3_t		transformed, polyCenter;
+	const srfPoly_t *poly = NULL;
 
 	// create plane axis for the portal we are seeing
 	R_PlaneForSurface( drawSurf->surface, &originalPlane );
@@ -779,8 +780,25 @@ static qboolean R_GetPortalOrientations( const drawSurf_t *drawSurf, int entityN
 		plane = originalPlane;
 	}
 
+	if ( *drawSurf->surface == SF_POLY ) {
+		poly = (const srfPoly_t *)drawSurf->surface;
+	}
+
 	VectorCopy( plane.normal, surface->axis[0] );
-	PerpendicularVector( surface->axis[1], surface->axis[0] );
+	if ( poly ) {
+		VectorClear( polyCenter );
+		for ( i = 0; i < poly->numVerts; i++ ) {
+			VectorAdd( polyCenter, poly->verts[i].xyz, polyCenter );
+		}
+		VectorScale( polyCenter, 1.0f / poly->numVerts, polyCenter );
+		maxDistSq = DistanceSquared( polyCenter, poly->verts[0].xyz );
+		VectorSubtract( poly->verts[1].xyz, poly->verts[0].xyz, surface->axis[1] );
+		if ( VectorNormalize( surface->axis[1] ) == 0 ) {
+			PerpendicularVector( surface->axis[1], surface->axis[0] );
+		}
+	} else {
+		PerpendicularVector( surface->axis[1], surface->axis[0] );
+	}
 	CrossProduct( surface->axis[0], surface->axis[1], surface->axis[2] );
 
 	// locate the portal entity closest to this plane.
@@ -794,6 +812,9 @@ static qboolean R_GetPortalOrientations( const drawSurf_t *drawSurf, int entityN
 
 		d = DotProduct( e->e.origin, originalPlane.normal ) - originalPlane.dist;
 		if ( d > 64 || d < -64) {
+			continue;
+		}
+		if ( poly && DistanceSquared( e->e.origin, polyCenter ) > maxDistSq ) {
 			continue;
 		}
 
@@ -1116,9 +1137,8 @@ static qboolean R_MirrorViewBySurface( const drawSurf_t *drawSurf, int entityNum
 	orientation_t	surface, camera;
 	qboolean		isMirror;
 
-	// don't recursively mirror
-	if ( tr.viewParms.portalView != PV_NONE ) {
-		ri.Printf( PRINT_DEVELOPER, "WARNING: recursive mirror/portal found\n" );
+	// limit recursive mirror/portal depth
+	if ( tr.viewParms.portalDepth >= r_portalDepth->integer ) {
 		return qfalse;
 	}
 
@@ -1140,10 +1160,33 @@ static qboolean R_MirrorViewBySurface( const drawSurf_t *drawSurf, int entityNum
 
 	newParms = tr.viewParms;
 	newParms.portalView = PV_NONE;
+	newParms.portalDepth = oldParms.portalDepth + 1;
 
 	if ( !R_GetPortalOrientations( drawSurf, entityNum, &surface, &camera, 
 		newParms.pvsOrigin, &newParms.portalView ) ) {
 		return qfalse;		// bad portal, no portalentity
+	}
+
+	if ( oldParms.portalView == PV_MIRROR ) {
+		newParms.portalView = ( newParms.portalView == PV_MIRROR ) ? PV_PORTAL : PV_MIRROR;
+	}
+
+	if ( tess.numVertexes > 2 ) {
+		int mins[2], maxs[2];
+		int left, right, bottom, top;
+
+		R_GetModelViewBounds( mins, maxs );
+		left = MAX( newParms.viewportX + mins[0], oldParms.scissorX );
+		right = MIN( newParms.viewportX + maxs[0], oldParms.scissorX + oldParms.scissorWidth );
+		bottom = MAX( newParms.viewportY + mins[1], oldParms.scissorY );
+		top = MIN( newParms.viewportY + maxs[1], oldParms.scissorY + oldParms.scissorHeight );
+		if ( right <= left || top <= bottom ) {
+			return qfalse;
+		}
+		newParms.scissorX = left;
+		newParms.scissorY = bottom;
+		newParms.scissorWidth = right - left;
+		newParms.scissorHeight = top - bottom;
 	}
 
 #ifdef USE_PMLIGHT
@@ -1157,15 +1200,6 @@ static qboolean R_MirrorViewBySurface( const drawSurf_t *drawSurf, int entityNum
 			newParms.dlights[i] = oldParms.dlights[i];
 	}
 #endif
-
-	if ( tess.numVertexes > 2 && r_fastsky->integer ) {
-		int mins[2], maxs[2];
-		R_GetModelViewBounds( mins, maxs );
-		newParms.scissorX = newParms.viewportX + mins[0];
-		newParms.scissorY = newParms.viewportY + mins[1];
-		newParms.scissorWidth = maxs[0] - mins[0];
-		newParms.scissorHeight = maxs[1] - mins[1];
-	}
 
 	R_MirrorPoint( oldParms.or.origin, &surface, &camera, newParms.or.origin );
 
@@ -1508,9 +1542,6 @@ static void R_SortDrawSurfs( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 			// this is a debug option to see exactly what is being mirrored
 			if ( r_portalOnly->integer ) {
 				return;
-			}
-			if ( r_fastsky->integer == 0 ) {
-				break;	// only one mirror view at a time
 			}
 		}
 	}

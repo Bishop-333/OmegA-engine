@@ -155,6 +155,7 @@ cvar_t	*r_gamma;
 cvar_t	*r_intensity;
 cvar_t	*r_lockpvs;
 cvar_t	*r_noportals;
+cvar_t	*r_portalDepth;
 cvar_t	*r_portalOnly;
 
 cvar_t	*r_subdivisions;
@@ -1742,6 +1743,9 @@ static void R_Register( void )
 	ri.Cvar_SetDescription( r_lockpvs, "Debugging tool: Locks to current potentially visible set. Useful for testing vis-culling in maps." );
 	r_noportals = ri.Cvar_Get( "r_noportals", "0", 0 );
 	ri.Cvar_SetDescription(r_noportals, "Disables in-game portals, valid values: 0: Portals enabled\n 1: Portals disabled\n 2: Portals and mirrors disabled" );
+	r_portalDepth = ri.Cvar_Get( "r_portalDepth", "2", CVAR_ARCHIVE_ND );
+	ri.Cvar_CheckRange( r_portalDepth, "1", "9", CV_INTEGER );
+	ri.Cvar_SetDescription( r_portalDepth, "When using portal views, this changes how many views within views we see." );
 	r_shadows = ri.Cvar_Get( "cg_shadows", "1", 0 );
 
 	r_marksOnTriangleMeshes = ri.Cvar_Get("r_marksOnTriangleMeshes", "0", CVAR_ARCHIVE_ND );

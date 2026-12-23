@@ -264,6 +264,12 @@ static void RB_SurfacePolychain( const srfPoly_t *p ) {
 
 	// fan triangles into the tess array
 	numv = tess.numVertexes;
+	if ( tess.shader->sort == SS_PORTAL && p->numVerts >= 3 ) {
+		PlaneFromPoints( tess.normal[numv], p->verts[0].xyz, p->verts[1].xyz, p->verts[2].xyz );
+		for ( i = 1; i < p->numVerts; i++ ) {
+			VectorCopy( tess.normal[numv], tess.normal[numv + i] );
+		}
+	}
 	for ( i = 0; i < p->numVerts; i++ ) {
 		VectorCopy( p->verts[i].xyz, tess.xyz[numv] );
 		tess.texCoords[0][numv][0] = p->verts[i].st[0];
