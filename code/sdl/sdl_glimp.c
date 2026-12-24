@@ -381,14 +381,9 @@ static int GLW_SetMode( int mode, const char *modeFS, qboolean fullscreen, qbool
 		Com_Printf( "Initializing OpenGL display\n");
 	}
 
-#ifdef USE_VULKAN_API
-	if ( !vulkan )
-#endif
+	if ( r_allowResize->integer && !fullscreen )
 	{
-		if ( r_allowResize->integer && !fullscreen )
-		{
-			flags |= SDL_WINDOW_RESIZABLE;
-		}
+		flags |= SDL_WINDOW_RESIZABLE;
 	}
 
 	// If a window exists, note its display index

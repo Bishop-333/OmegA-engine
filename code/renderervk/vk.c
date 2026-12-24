@@ -498,6 +498,13 @@ static void vk_create_swapchain( VkPhysicalDevice physical_device, VkDevice devi
 		image_extent.height = MIN( surface_caps.maxImageExtent.height, MAX( surface_caps.minImageExtent.height, (uint32_t) glConfig.vidHeight ) );
 	}
 
+	gls.windowWidth = image_extent.width;
+	gls.windowHeight = image_extent.height;
+	if ( !vk.fboActive ) {
+		glConfig.vidWidth = image_extent.width;
+		glConfig.vidHeight = image_extent.height;
+	}
+
 	vk.clearAttachment = qtrue;
 
 	if ( !vk.fboActive ) {
