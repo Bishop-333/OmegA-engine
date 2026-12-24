@@ -1193,7 +1193,7 @@ static qboolean R_MirrorViewBySurface( const drawSurf_t *drawSurf, int entityNum
 	// create dedicated set for each view
 	if ( r_numdlights + oldParms.num_dlights <= ARRAY_LEN( backEndData->dlights ) ) {
 		int i;
-		newParms.dlights = oldParms.dlights + oldParms.num_dlights;
+		newParms.dlights = &backEndData->dlights[r_numdlights];
 		newParms.num_dlights = oldParms.num_dlights;
 		r_numdlights += oldParms.num_dlights;
 		for ( i = 0; i < oldParms.num_dlights; i++ )
