@@ -44,12 +44,17 @@ cvar_t *s_alDevice;
 cvar_t *s_alInputDevice;
 cvar_t *s_alAvailableDevices;
 cvar_t *s_alAvailableInputDevices;
+cvar_t *s_alHRTF;
 
 static qboolean enumeration_ext = qfalse;
 static qboolean enumeration_all_ext = qfalse;
 #ifdef USE_VOIP
 static qboolean capture_ext = qfalse;
 #endif
+
+#define QALC_HRTF_SOFT				0x1992
+#define QAL_DIRECT_CHANNELS_SOFT	0x1033
+static qboolean hrtf_ext = qfalse;
 
 /*
 =================
@@ -1283,6 +1288,9 @@ static void S_AL_StartSound( const vec3_t origin, int entnum, int entchannel, sf
 	qalSourcefv(curSource->alSource, AL_POSITION, sorigin );
 	S_AL_ScaleGain(curSource, sorigin);
 
+	if (curSource->local && hrtf_ext)
+		qalSourcei(curSource->alSource, QAL_DIRECT_CHANNELS_SOFT, AL_TRUE);
+
 	// Start it playing
 	curSource->isPlaying = qtrue;
 	qalSourcePlay(curSource->alSource);
@@ -1959,6 +1967,9 @@ static void S_AL_MusicSourceGet( void )
 	qalSource3f(musicSource, AL_DIRECTION,       0.0, 0.0, 0.0);
 	qalSourcef (musicSource, AL_ROLLOFF_FACTOR,  0.0          );
 	qalSourcei (musicSource, AL_SOURCE_RELATIVE, AL_TRUE      );
+
+	if (hrtf_ext)
+		qalSourcei(musicSource, QAL_DIRECT_CHANNELS_SOFT, AL_TRUE);
 }
 
 /*
@@ -2533,6 +2544,7 @@ qboolean S_AL_Init( soundInterface_t *si )
 #ifdef USE_OPENAL
 	const char* device = NULL;
 	int i;
+	ALCint alf[] = { QALC_HRTF_SOFT, ALC_FALSE, 0 };
 
 	if( !si ) {
 		return qfalse;
@@ -2561,6 +2573,7 @@ qboolean S_AL_Init( soundInterface_t *si )
 
 	s_alInputDevice = Cvar_Get( "s_alInputDevice", "", CVAR_ARCHIVE | CVAR_LATCH );
 	s_alDevice = Cvar_Get("s_alDevice", "", CVAR_ARCHIVE | CVAR_LATCH);
+	s_alHRTF = Cvar_Get( "s_alHRTF", "0", CVAR_ARCHIVE | CVAR_LATCH );
 
 	// Load QAL
 	if( !QAL_Init( s_alDriver->string ) )
@@ -2646,8 +2659,25 @@ qboolean S_AL_Init( soundInterface_t *si )
 		return qfalse;
 	}
 
+	hrtf_ext = qalcIsExtensionPresent(alDevice, "ALC_SOFT_HRTF");
+	if (hrtf_ext)
+	{
+		Com_Printf("ALC_SOFT_HRTF found");
+		if (s_alHRTF->integer)
+		{
+			alf[1] = ALC_TRUE;
+			Com_Printf(" - and enabled");
+		}
+		else
+			alf[1] = ALC_FALSE;
+
+		Com_Printf("\n");
+	}
+	else
+		alf[1] = ALC_FALSE;
+
 	// Create OpenAL context
-	alContext = qalcCreateContext( alDevice, NULL );
+	alContext = qalcCreateContext( alDevice, hrtf_ext ? alf : NULL );
 	if( !alContext )
 	{
 		QAL_Shutdown( );
