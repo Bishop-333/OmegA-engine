@@ -1725,11 +1725,15 @@ int QDECL Com_sprintf( char *dest, int size, const char *fmt, ...)
 		return 0;
 	}
 
+	if ( size <= 0 ) {
+		return 0;
+	}
+
 	va_start( argptr, fmt );
-	len = vsprintf( bigbuffer, fmt, argptr );
+	len = vsnprintf( bigbuffer, sizeof( bigbuffer ), fmt, argptr );
 	va_end( argptr );
 
-	if ( len >= sizeof( bigbuffer ) || len < 0 ) 
+	if ( len >= (int)sizeof( bigbuffer ) || len < 0 ) 
 	{
 		Com_Error( ERR_FATAL, "Com_sprintf: overflowed bigbuffer" );
 #if	defined(_DEBUG) && defined(_WIN32)
@@ -1776,8 +1780,9 @@ const char *QDECL va( const char *format, ... )
 	index ^= 1;
 
 	va_start( argptr, format );
-	vsprintf( buf, format, argptr );
+	vsnprintf( buf, sizeof( string[0] ), format, argptr );
 	va_end( argptr );
+	buf[ sizeof( string[0] ) - 1 ] = '\0';
 
 	return buf;
 }
@@ -1912,39 +1917,35 @@ NOT suitable for big infostrings
 */
 void Info_Tokenize( const char *s )
 {
-	static char tokenBuffer[ MAX_INFO_STRING ];
+	static char tokenBuffer[ MAX_INFO_STRING + 1 ]; // a last key without value needs one more '\0'
+	const char *key;
 	char *o = tokenBuffer;
 
 	info_tokens = 0;
-	*o = '\0';
 
-	for ( ;; )
+	while ( *s != '\0' )
 	{
-		while ( *s == '\\' ) // skip leading/trailing separators
+		// skip exactly one separator, all other Info_* functions do the same,
+		// so "\\a\b" is the value "a" for an empty key and not the key "a"
+		if ( *s == '\\' )
 			s++;
 
-		if ( *s == '\0' )
-			break;
-
-		info_keys[ info_tokens ] = o;
-		while ( *s != '\\' )
-		{
-			if ( *s == '\0' )
-			{
-				*o = '\0'; // terminate key
-				info_values[ info_tokens++ ] = o;
-				return;
-			}
-			*o++ = *s++;
-		}
-		*o++ = '\0'; // terminate key
-		s++; // skip '\\'
-
-		info_values[ info_tokens++ ] = o;
+		key = o;
 		while ( *s != '\\' && *s != '\0' )
-		{
 			*o++ = *s++;
+		*o++ = '\0';
+
+		if ( *s == '\\' )
+			s++;
+
+		if ( *key != '\0' )
+		{
+			info_keys[ info_tokens ] = key;
+			info_values[ info_tokens++ ] = o;
 		}
+
+		while ( *s != '\\' && *s != '\0' )
+			*o++ = *s++;
 		*o++ = '\0';
 	}
 }
@@ -2217,16 +2218,16 @@ const char *Com_SkipTokens( const char *s, int numTokens, const char *sep )
 	int		sepCount = 0;
 	const char	*p = s;
 
-	while( sepCount < numTokens )
+	while( sepCount < numTokens && *p != '\0' )
 	{
-		if( Com_CharIsOneOfCharset( *p++, sep ) )
+		if( Com_CharIsOneOfCharset( *p, sep ) )
 		{
 			sepCount++;
-			while( Com_CharIsOneOfCharset( *p, sep ) )
+			while( *p != '\0' && Com_CharIsOneOfCharset( *p, sep ) )
 				p++;
 		}
-		else if( *p == '\0' )
-			break;
+		else
+			p++;
 	}
 
 	if( sepCount == numTokens )

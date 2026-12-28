@@ -445,6 +445,7 @@ static int GLW_SetMode( int mode, const char *modeFS, qboolean fullscreen, qbool
 	// Destroy existing state if it exists
 	if ( SDL_glContext != NULL )
 	{
+		SDL_GL_MakeCurrent( SDL_window, NULL );
 		SDL_GL_DestroyContext( SDL_glContext );
 		SDL_glContext = NULL;
 	}

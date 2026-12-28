@@ -120,7 +120,7 @@ int			com_frameTime;
 static int	com_frameNumber;
 
 qboolean	com_errorEntered = qfalse;
-qboolean	com_fullyInitialized = qfalse;
+static qboolean com_fullyInitialized = qfalse;
 
 // renderer window states
 qboolean	gw_minimized = qfalse; // this will be always true for dedicated servers
@@ -186,6 +186,11 @@ void FORMAT_PRINTF(1, 2) QDECL Com_Printf( const char *fmt, ... ) {
 	va_start( argptr, fmt );
 	len = Q_vsnprintf( msg, sizeof( msg ), fmt, argptr );
 	va_end( argptr );
+	if ( len < 0 ) {
+		len = 0;
+	} else if ( len >= (int)sizeof( msg ) ) {
+		len = sizeof( msg ) - 1;
+	}
 
 	if ( rd_buffer && !rd_flushing ) {
 		if ( len + (int)strlen( rd_buffer ) > ( rd_buffersize - 1 ) ) {
@@ -745,7 +750,7 @@ int Com_Filter( const char *filter, const char *name )
 	while(*filter) {
 		if (*filter == '*') {
 			filter++;
-			for (i = 0; *filter; i++) {
+			for (i = 0; *filter && i < (int)sizeof( buf ) - 1; i++) {
 				if (*filter == '*' || *filter == '?')
 					break;
 				buf[i] = *filter;
@@ -760,6 +765,8 @@ int Com_Filter( const char *filter, const char *name )
 			}
 		}
 		else if (*filter == '?') {
+			if ( *name == '\0' )
+				return qfalse;
 			filter++;
 			name++;
 		}
@@ -767,6 +774,8 @@ int Com_Filter( const char *filter, const char *name )
 			filter++;
 		}
 		else if (*filter == '[') {
+			if ( *name == '\0' )
+				return qfalse;
 			filter++;
 			found = qfalse;
 			while(*filter && !found) {
@@ -788,7 +797,7 @@ int Com_Filter( const char *filter, const char *name )
 				if (*filter == ']' && *(filter+1) != ']') break;
 				filter++;
 			}
-			filter++;
+			if (*filter) filter++;
 			name++;
 		}
 		else {
@@ -2302,7 +2311,7 @@ qboolean Hunk_CheckMark( ha_pref preference )
 	if ( preference == h_low ) {
 		hunk = &hunk_low;
 	} else {
-		hunk = &hunk_low;
+		hunk = &hunk_high;
 	}
 
 	if( hunk->mark != 0  ) {
@@ -3200,6 +3209,7 @@ void Com_GameRestart( int checksumFeed, qboolean clientRestart )
 		// Reset console command history
 		Con_ResetHistory();
 
+		Com_Shutdown();
 		// Shutdown FS early so Cvar_Restart will not reset old game cvars
 		FS_Shutdown( qtrue );
 
@@ -5019,13 +5029,16 @@ void Field_CompleteCommand( const char *cmd, qboolean doCommands, qboolean doCva
 	completionArgument = Cmd_Argc();
 
 	// If there is trailing whitespace on the cmd
-	if( *( cmd + strlen( cmd ) - 1 ) == ' ' )
 	{
-		completionString = "";
-		completionArgument++;
+		size_t cmdLen = strlen( cmd );
+		if ( cmdLen > 0 && cmd[ cmdLen - 1 ] == ' ' )
+		{
+			completionString = "";
+			completionArgument++;
+		}
+		else
+			completionString = Cmd_Argv( completionArgument - 1 );
 	}
-	else
-		completionString = Cmd_Argv( completionArgument - 1 );
 
 #ifndef DEDICATED
 	// Unconditionally add a '\' to the start of the buffer

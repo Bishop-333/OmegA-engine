@@ -104,7 +104,7 @@ void CL_LoadJPG( const char *filename, unsigned char **pic, int *width, int *hei
 #ifndef JCS_EXTENSIONS
 	unsigned int sindex, dindex;
 #endif
-	byte *out;
+	byte *volatile out = NULL;
 	int len;
 	union {
 		byte *b;
@@ -141,6 +141,9 @@ void CL_LoadJPG( const char *filename, unsigned char **pic, int *width, int *hei
 		* We need to clean up the JPEG object, close the input file, and return.
 		*/
 		jpeg_destroy_decompress( &cinfo );
+		if ( out ) {
+			Z_Free( out );
+		}
 		FS_FreeFile( fbuffer.v );
 
 		/* Append the filename to the error for easier debugging */
@@ -216,9 +219,6 @@ void CL_LoadJPG( const char *filename, unsigned char **pic, int *width, int *hei
 
   out = Z_Malloc( memcount );
 
-  *width = cinfo.output_width;
-  *height = cinfo.output_height;
-
   /* Step 6: while (scan lines remain to be read) */
   /*           jpeg_read_scanlines(...); */
 
@@ -251,11 +251,13 @@ void CL_LoadJPG( const char *filename, unsigned char **pic, int *width, int *hei
   } while(sindex);
 #endif
 
-  *pic = out;
-
   /* Step 7: Finish decompression */
 
   jpeg_finish_decompress(&cinfo);
+
+  *width = cinfo.output_width;
+  *height = cinfo.output_height;
+  *pic = out;
   /* We can ignore the return value since suspension is not possible
    * with the stdio data source.
    */
@@ -379,7 +381,7 @@ size_t CL_SaveJPGToBuffer(byte *buffer, size_t bufSize, int quality,
 
 void CL_SaveJPG( const char *filename, int quality, int image_width, int image_height, byte *image_buffer, int padding )
 {
-	byte *out;
+	byte *volatile out = NULL;
 	size_t bufSize;
 
 	bufSize = image_width * image_height * 4;

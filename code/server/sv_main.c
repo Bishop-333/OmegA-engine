@@ -440,7 +440,18 @@ static leakyBucket_t *SVC_BucketForAddress( const netadr_t *address, int burst, 
 	leakyBucket_t	*bucket;
 	int				i, n;
 
+	if ( address->type != NA_IP
+#ifdef USE_IPV6
+		&& address->type != NA_IP6
+#endif
+	) {
+		return &dummy;
+	}
+
 	for ( bucket = bucketHashes[ hash ], n = 0; bucket; bucket = bucket->next, n++ ) {
+		if ( bucket->type != address->type ) {
+			continue;
+		}
 		switch ( bucket->type ) {
 			case NA_IP:
 				if ( memcmp( bucket->ipv._4, address->ipv._4, 4 ) == 0 ) {
@@ -474,7 +485,7 @@ static leakyBucket_t *SVC_BucketForAddress( const netadr_t *address, int burst, 
 		interval = now - bucket->rate.lastTime;
 
 		// Reclaim expired buckets
-		if ( bucket->type != NA_BAD && (unsigned)interval > ( bucket->rate.burst * period ) ) {
+		if ( bucket->type != NA_BAD && period > 0 && (uint64_t)(unsigned)interval > (uint64_t)bucket->rate.burst * (unsigned)period ) {
 			if ( bucket->prev != NULL ) {
 				bucket->prev->next = bucket->next;
 			} else {
@@ -925,7 +936,7 @@ static void SV_ConnectionlessPacket( const netadr_t *from, msg_t *msg ) {
 	MSG_BeginReadingOOB( msg );
 	MSG_ReadLong( msg );		// skip the -1 marker
 
-	if ( !memcmp( "connect ", msg->data + 4, 8 ) ) {
+	if ( msg->cursize >= 12 && !memcmp( "connect ", msg->data + 4, 8 ) ) {
 		if ( msg->cursize > MAX_INFO_STRING*2 ) { // if we assume 200% compression ratio on userinfo
 			if ( com_developer->integer ) {
 				Com_Printf( S_COLOR_DEVEL "%s : connect packet is too long - %i\n", NET_AdrToString( from ), msg->cursize );
@@ -1450,7 +1461,9 @@ int SV_RateMsec( const client_t *client )
 #endif
 		messageSize += UDPIP_HEADER_SIZE;
 		
-	rateMsec = messageSize * 1000 / ((int) (client->rate * com_timescale->value));
+	// (client->rate * com_timescale->value) is guaranteed to be greater than 0
+	rateMsec = messageSize * 1000 / ((int)(client->rate * com_timescale->value));
+
 	rate = Sys_Milliseconds() - client->netchan.lastSentTime;
 	
 	if ( rate > rateMsec )
@@ -1485,7 +1498,7 @@ int SV_SendQueuedPackets( void )
 	if( SV_SendDownloadMessages( qtrue ) )
 		timeValLAN = 0;
 
-	if(sv_dlRate->integer)
+	if(sv_dlRate->integer > 0)
 	{
 		// Rate limiting. This is very imprecise for high
 		// download rates due to millisecond timedelta resolution

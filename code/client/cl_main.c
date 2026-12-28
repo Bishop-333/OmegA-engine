@@ -808,7 +808,7 @@ static void CL_EmitPacketEntities( clSnapshot_t *from, clSnapshot_t *to, msg_t *
 		if ( newindex >= to->numEntities ) {
 			newnum = MAX_GENTITIES+1;
 		} else {
-			newent = &cl.parseEntities[(to->parseEntitiesNum + newindex) % MAX_PARSE_ENTITIES];
+			newent = &cl.parseEntities[(to->parseEntitiesNum + newindex) & (MAX_PARSE_ENTITIES - 1)];
 			newnum = newent->number;
 		}
 
@@ -857,7 +857,7 @@ CL_WriteSnapshot
 static void CL_WriteSnapshot( void ) {
 
 	static	clSnapshot_t saved_snap;
-	static entityState_t saved_ents[ MAX_SNAPSHOT_ENTITIES ];
+	static entityState_t saved_ents[ MAX_GENTITIES ];
 
 	clSnapshot_t *snap, *oldSnap;
 	byte	bufData[ MAX_MSGLEN_BUF ];
@@ -911,11 +911,20 @@ static void CL_WriteSnapshot( void ) {
 	FS_Write( msg.data, msg.cursize, clc.recordfile );
 
 	// save last sent state so if there any need - we can skip any further incoming messages
-	for ( i = 0; i < snap->numEntities; i++ )
-		saved_ents[ i ] = cl.parseEntities[ (snap->parseEntitiesNum + i) % MAX_PARSE_ENTITIES ];
+	{
+		int numSaved = snap->numEntities;
+		if ( numSaved < 0 ) {
+			numSaved = 0;
+		} else if ( numSaved > (int)ARRAY_LEN( saved_ents ) ) {
+			numSaved = ARRAY_LEN( saved_ents );
+		}
+		for ( i = 0; i < numSaved; i++ )
+			saved_ents[ i ] = cl.parseEntities[ (snap->parseEntitiesNum + i) & (MAX_PARSE_ENTITIES - 1) ];
 
-	saved_snap = *snap;
-	saved_snap.parseEntitiesNum = 0;
+		saved_snap = *snap;
+		saved_snap.numEntities = numSaved;
+		saved_snap.parseEntitiesNum = 0;
+	}
 
 	clc.demoMessageSequence++;
 	clc.demoDeltaNum = 1;
@@ -2199,10 +2208,20 @@ static void CL_Rcon_f( void ) {
 	// we may need to quote password if it contains spaces
 	sp = strchr( rcon_client_password->string, ' ' );
 
-	len = Com_sprintf( message+4, sizeof( message )-4,
-		sp ? "rcon \"%s\" %s" : "rcon %s %s",
-		rcon_client_password->string,
-		Cmd_Cmd() + 5 ) + 4 + 1; // including OOB marker and '\0'
+	{
+		const char *cmdArgs = "";
+		if ( Cmd_Argc() >= 2 ) {
+			const char *p = Com_SkipCharset( Cmd_Cmd(), " \t" );
+			cmdArgs = Com_SkipTokens( p, 1, " \t" );
+			if ( cmdArgs == p ) {
+				cmdArgs = "";
+			}
+		}
+		len = Com_sprintf( message+4, sizeof( message )-4,
+			sp ? "rcon \"%s\" %s" : "rcon %s %s",
+			rcon_client_password->string,
+			cmdArgs ) + 4 + 1; // including OOB marker and '\0'
+	}
 
 	NET_SendPacket( NS_CLIENT, len, message, &rcon_address );
 }
@@ -4065,11 +4084,6 @@ static void CL_Video_f( void )
 		char *e;
 		ext = "mp4"; // default pipe extension
 
-		if ( !CL_ValidatePipeFormat( cl_aviPipeFormat->string ) ) {
-			Com_Printf( S_COLOR_ERROR "Invalid video-pipe format: %s\n", cl_aviPipeFormat->string );
-			return;
-		}
-
 		// search for an extension after '|' char, pipe format will be cut at this point
 		Q_strncpyz( pipeFormat, cl_aviPipeFormat->string, sizeof( pipeFormat ) );
 		e = strchr( pipeFormat, '|' );
@@ -4091,6 +4105,11 @@ static void CL_Video_f( void )
 				}
 				e[len + 1] = '\0';
 			}
+		}
+
+		if ( !CL_ValidatePipeFormat( pipeFormat ) ) {
+			Com_Printf( S_COLOR_ERROR "Invalid video-pipe format: %s\n", pipeFormat );
+			return;
 		}
 	} else {
 		ext = "avi";
@@ -5264,6 +5283,10 @@ void CL_GetPing( int n, char *buf, int buflen, int *pingtime )
 	int		time;
 	int		maxPing;
 
+	if ( !buf || buflen <= 0 || !pingtime ) {
+		return;
+	}
+
 	if (n < 0 || n >= MAX_PINGREQUESTS || !cl_pinglist[n].adr.port)
 	{
 		// empty or invalid slot
@@ -5301,6 +5324,10 @@ CL_GetPingInfo
 */
 void CL_GetPingInfo( int n, char *buf, int buflen )
 {
+	if ( !buf || buflen <= 0 ) {
+		return;
+	}
+
 	if (n < 0 || n >= MAX_PINGREQUESTS || !cl_pinglist[n].adr.port)
 	{
 		// empty or invalid slot

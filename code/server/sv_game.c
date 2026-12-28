@@ -24,6 +24,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "server.h"
 
 #include "../botlib/botlib.h"
+#include "../botlib/be_ai_chat.h"
 
 botlib_export_t	*botlib_export;
 
@@ -278,13 +279,13 @@ static void SV_LocateGameData( sharedEntity_t *gEnts, unsigned numGEntities, uns
 
 		if ( sizeofGEntity_t < sizeof(sharedEntity_t) || sizeofGEntity_t > gvm->exactDataLength / MAX_GENTITIES ) {
 			Com_Error( ERR_DROP, "%s: bad entity size %u", __func__, sizeofGEntity_t );
-		} else if ( (byte*)gEnts - gvm->dataBase > gvm->exactDataLength - sizeofGEntity_t * MAX_GENTITIES ) {
+		} else if ( !gEnts || (uintptr_t)gEnts < (uintptr_t)gvm->dataBase || (size_t)((byte*)gEnts - gvm->dataBase) > gvm->exactDataLength - sizeofGEntity_t * MAX_GENTITIES ) {
 			Com_Error( ERR_DROP, "%s: entities located out of data segment", __func__ );
 		}
 
 		if ( sizeofGameClient < sizeof(playerState_t) || sizeofGameClient > gvm->exactDataLength / MAX_CLIENTS ) {
 			Com_Error( ERR_DROP, "%s: bad game client size %u", __func__, sizeofGameClient );
-		} else if ( (byte*)clients - gvm->dataBase > gvm->exactDataLength - sizeofGameClient * MAX_CLIENTS ) {
+		} else if ( !clients || (uintptr_t)clients < (uintptr_t)gvm->dataBase || (size_t)((byte*)clients - gvm->dataBase) > gvm->exactDataLength - sizeofGameClient * MAX_CLIENTS ) {
 			Com_Error( ERR_DROP, "%s: clients located out of data segment", __func__ );
 		}
 	}
@@ -366,6 +367,28 @@ static qboolean SV_GetValue( char* value, int valueSize, const char* key )
 	}
 
 	return qfalse;
+}
+
+
+static const bot_consolemessage_qvm_t *botConsoleMessage;
+
+/*
+====================
+SV_BotStringSize
+
+The game doesn't tell the size of the string it wants synonyms replaced in,
+but it is usually a part of the last console message it asked for.
+Any other string is not allowed to grow.
+====================
+*/
+static int SV_BotStringSize( const char *s ) {
+	if ( botConsoleMessage ) {
+		const char *end = botConsoleMessage->message + sizeof( botConsoleMessage->message );
+		if ( s >= botConsoleMessage->message && s < end ) {
+			return end - s;
+		}
+	}
+	return strlen( s ) + 1;
 }
 
 
@@ -536,6 +559,7 @@ static intptr_t SV_GameSystemCalls( intptr_t *args ) {
 		}
 
 	case G_DEBUG_POLYGON_CREATE:
+		VM_CHECKBOUNDS3( gvm, args[3], args[2], sizeof( vec3_t ) );
 		return BotImport_DebugPolygonCreate( args[1], args[2], VMA(3) );
 	case G_DEBUG_POLYGON_DELETE:
 		BotImport_DebugPolygonDelete( args[1] );
@@ -755,6 +779,8 @@ static intptr_t SV_GameSystemCalls( intptr_t *args ) {
 		botlib_export->ai.BotRemoveConsoleMessage( args[1], args[2] );
 		return 0;
 	case BOTLIB_AI_NEXT_CONSOLE_MESSAGE:
+		VM_CHECKBOUNDS( gvm, args[2], sizeof( bot_consolemessage_qvm_t ) );
+		botConsoleMessage = VMA(2);
 		return botlib_export->ai.BotNextConsoleMessage( args[1], VMA(2) );
 	case BOTLIB_AI_NUM_CONSOLE_MESSAGE:
 		return botlib_export->ai.BotNumConsoleMessages( args[1] );
@@ -786,7 +812,7 @@ static intptr_t SV_GameSystemCalls( intptr_t *args ) {
 		botlib_export->ai.UnifyWhiteSpaces( VMA(1) );
 		return 0;
 	case BOTLIB_AI_REPLACE_SYNONYMS:
-		botlib_export->ai.BotReplaceSynonyms( VMA(1), VM_DATA_GUARD_SIZE, args[2] );
+		botlib_export->ai.BotReplaceSynonyms( VMA(1), SV_BotStringSize( VMA(1) ), args[2] );
 		return 0;
 	case BOTLIB_AI_LOAD_CHAT_FILE:
 		return botlib_export->ai.BotLoadChatFile( args[1], VMA(2), VMA(3) );
@@ -1046,6 +1072,8 @@ Called for both a full init and a restart
 */
 static void SV_InitGameVM( qboolean restart ) {
 	int		i;
+
+	botConsoleMessage = NULL;
 
 	// start the entity parsing at the beginning
 	sv.entityParsePoint = CM_EntityString();
