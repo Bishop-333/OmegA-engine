@@ -1288,9 +1288,6 @@ static void S_AL_StartSound( const vec3_t origin, int entnum, int entchannel, sf
 	qalSourcefv(curSource->alSource, AL_POSITION, sorigin );
 	S_AL_ScaleGain(curSource, sorigin);
 
-	if (curSource->local && hrtf_ext)
-		qalSourcei(curSource->alSource, QAL_DIRECT_CHANNELS_SOFT, AL_TRUE);
-
 	// Start it playing
 	curSource->isPlaying = qtrue;
 	qalSourcePlay(curSource->alSource);
@@ -1979,6 +1976,9 @@ S_AL_MusicSourceFree
 */
 static void S_AL_MusicSourceFree( void )
 {
+	if (hrtf_ext)
+		qalSourcei(musicSource, QAL_DIRECT_CHANNELS_SOFT, AL_FALSE);
+
 	// Release the output musicSource
 	S_AL_SrcUnlock(musicSourceHandle);
 	S_AL_SrcKill(musicSourceHandle);
@@ -2573,7 +2573,7 @@ qboolean S_AL_Init( soundInterface_t *si )
 
 	s_alInputDevice = Cvar_Get( "s_alInputDevice", "", CVAR_ARCHIVE | CVAR_LATCH );
 	s_alDevice = Cvar_Get("s_alDevice", "", CVAR_ARCHIVE | CVAR_LATCH);
-	s_alHRTF = Cvar_Get( "s_alHRTF", "0", CVAR_ARCHIVE | CVAR_LATCH );
+	s_alHRTF = Cvar_Get( "s_alHRTF", "-1", CVAR_ARCHIVE | CVAR_LATCH );
 
 	// Load QAL
 	if( !QAL_Init( s_alDriver->string ) )
@@ -2663,21 +2663,21 @@ qboolean S_AL_Init( soundInterface_t *si )
 	if (hrtf_ext)
 	{
 		Com_Printf("ALC_SOFT_HRTF found");
-		if (s_alHRTF->integer)
+		if (s_alHRTF->integer > 0)
 		{
 			alf[1] = ALC_TRUE;
 			Com_Printf(" - and enabled");
 		}
-		else
+		else if (s_alHRTF->integer == 0)
 			alf[1] = ALC_FALSE;
+		else
+			Com_Printf(" - auto");
 
 		Com_Printf("\n");
 	}
-	else
-		alf[1] = ALC_FALSE;
 
 	// Create OpenAL context
-	alContext = qalcCreateContext( alDevice, hrtf_ext ? alf : NULL );
+	alContext = qalcCreateContext( alDevice, (hrtf_ext && s_alHRTF->integer >= 0) ? alf : NULL );
 	if( !alContext )
 	{
 		QAL_Shutdown( );
