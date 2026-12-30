@@ -225,6 +225,10 @@ static void CL_CheckRumble( const playerState_t *oldps, const playerState_t *new
 		return;
 	}
 
+	if ( newps->weapon == WP_GAUNTLET && ( newps->eFlags & EF_FIRING ) && !newps->weaponTime ) {
+		IN_RumbleTriggers( 0, 0x1000, 100 );
+	}
+
 	if ( newps->eventSequence == oldps->eventSequence ) {
 		return;
 	}
@@ -233,8 +237,8 @@ static void CL_CheckRumble( const playerState_t *oldps, const playerState_t *new
 		event = newps->events[ index & ( MAX_PS_EVENTS - 1 ) ] & ~EV_EVENT_BITS;
 
 		if ( event == EV_FIRE_WEAPON ) {
-			addTime = Com_Clamp( 50, 1000, newps->weaponTime );
-			IN_Rumble( (unsigned short)( 0x4000 + 0xBFFF * addTime / 1000 ), (unsigned short)( 0x4000 + 0x4000 * addTime / 1000 ), 50 + addTime / 5 );
+			addTime = ( Com_Clamp( 50, 1000, newps->weaponTime ) + 49 ) / 50 * 50;
+			IN_RumbleTriggers( 0, (unsigned short)( 0x0800 + 0x17FF * addTime / 1000 ), 150 + addTime / 10 );
 		} else if ( event == EV_FALL_FAR ) {
 			IN_Rumble( 0xC000, 0x4000, 200 );
 		} else if ( event == EV_FALL_MEDIUM || ( event >= EV_USE_ITEM0 && event <= EV_USE_ITEM15 ) ) {

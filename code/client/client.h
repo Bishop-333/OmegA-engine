@@ -693,6 +693,7 @@ void	CL_LoadWEBP( const char *name, byte **pic, int *width, int *height );
 // base backend functions
 void	HandleEvents( void );
 void	IN_Rumble( unsigned short low, unsigned short high, int msec );
+void	IN_RumbleTriggers( unsigned short left, unsigned short right, int msec );
 
 // platform-specific
 void	GLimp_InitGamma(glconfig_t *config);

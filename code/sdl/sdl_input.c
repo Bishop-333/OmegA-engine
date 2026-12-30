@@ -540,7 +540,7 @@ static const struct {
 	{ K_PAD0_GUIDE,            NULL },
 	{ K_PAD0_START,            NULL },
 	{ K_PAD0_LEFTSTICK_CLICK,  NULL },
-	{ K_PAD0_RIGHTSTICK_CLICK, "weapon 1; +attack" },
+	{ K_PAD0_RIGHTSTICK_CLICK, "weapon 1" },
 	{ K_PAD0_LEFTSHOULDER,     "weapprev" },
 	{ K_PAD0_RIGHTSHOULDER,    "weapnext" },
 	{ K_PAD0_DPAD_UP,          "toggle cg_thirdperson" },
@@ -555,7 +555,7 @@ static const struct {
 	{ K_PAD0_RIGHTSTICK_RIGHT, NULL },
 	{ K_PAD0_RIGHTSTICK_UP,    NULL },
 	{ K_PAD0_RIGHTSTICK_DOWN,  NULL },
-	{ K_PAD0_LEFTTRIGGER,      "+moveup" },
+	{ K_PAD0_LEFTTRIGGER,      "+zoom" },
 	{ K_PAD0_RIGHTTRIGGER,     "+attack" }
 };
 
@@ -1190,8 +1190,32 @@ void IN_Rumble( unsigned short low, unsigned short high, int msec )
 		SDL_RumbleGamepad( gamepad, low, high, msec );
 	}
 }
+
+
+/*
+===============
+IN_RumbleTriggers
+===============
+*/
+void IN_RumbleTriggers( unsigned short left, unsigned short right, int msec )
+{
+	float force;
+
+	if ( gamepad && in_rumble->integer )
+	{
+		force = in_rumbleForce->value * in_rumbleForce->value;
+		left  = (unsigned short)( left  * force );
+		right = (unsigned short)( right * force );
+		if ( !SDL_RumbleGamepadTriggers( gamepad, left, right, msec ) )
+			SDL_RumbleGamepad( gamepad, left, right, msec );
+	}
+}
 #else
 void IN_Rumble( unsigned short low, unsigned short high, int msec )
+{
+}
+
+void IN_RumbleTriggers( unsigned short left, unsigned short right, int msec )
 {
 }
 #endif  // USE_JOYSTICK

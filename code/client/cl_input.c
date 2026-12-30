@@ -338,8 +338,8 @@ static void CL_AdjustAngles( void ) {
 	cl.viewangles[PITCH] -= speed*cl_pitchspeed->value * CL_KeyState (&in_lookup);
 	cl.viewangles[PITCH] += speed*cl_pitchspeed->value * CL_KeyState (&in_lookdown);
 
-	cl.viewangles[YAW] -= speed * cl_yawspeed->value * ( (float)cl.joystickAxis[AXIS_YAW] / 127 );
-	cl.viewangles[PITCH] += speed * cl_pitchspeed->value * ( (float)cl.joystickAxis[AXIS_PITCH] / 127 );
+	cl.viewangles[YAW] -= speed * cl_yawspeed->value * cl.cgameSensitivity * ( (float)cl.joystickAxis[AXIS_YAW] / 127 );
+	cl.viewangles[PITCH] += speed * cl_pitchspeed->value * cl.cgameSensitivity * ( (float)cl.joystickAxis[AXIS_PITCH] / 127 );
 }
 
 
