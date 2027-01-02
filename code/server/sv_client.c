@@ -846,12 +846,11 @@ Destructor for data allocated in a client structure
 void SV_FreeClient(client_t *client)
 {
 #ifdef USE_VOIP
-	int index;
+	int i;
 	
-	for(index = client->queuedVoipIndex; index < client->queuedVoipPackets; index++)
+	for(i = 0; i < client->queuedVoipPackets; i++)
 	{
-		index %= ARRAY_LEN(client->voipPacket);
-		
+		int index = (client->queuedVoipIndex + i) % ARRAY_LEN(client->voipPacket);
 		Z_Free(client->voipPacket[index]);
 	}
 	
@@ -2373,6 +2372,9 @@ static void SV_UserVoip(client_t *cl, msg_t *msg, qboolean ignoreData)
 
 	if (msg->readcount > msg->cursize)
 		return;   // short/invalid packet, bail.
+
+	if (packetsize < 0)
+		return;
 
 	if (packetsize > sizeof (encoded)) {  // overlarge packet?
 		int bytesleft = packetsize;
