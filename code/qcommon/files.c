@@ -217,7 +217,7 @@ or configs will never get loaded from disk!
 #define USE_PK3_CACHE_FILE
 
 #define USE_HANDLE_CACHE
-#define MAX_CACHED_HANDLES	250			// minimal from win32|linux|mac
+#define MAX_CACHED_HANDLES	(250 - MAX_CLIENTS)	// minimal from win32|linux|mac, excluding download handles
 
 #if defined (MAX_CACHED_HANDLES) && (MAX_CACHED_HANDLES < 4)
 // to avoid infitine loops in FS_AddToHandleList()
@@ -279,9 +279,9 @@ typedef struct {
 } directory_t;
 
 typedef enum {
-	DIR_STATIC = 0,	// always allowed, never changes
-	DIR_ALLOW,
-	DIR_DENY
+	DIR_STATIC = 0,	// searchpath, always allowed, never changes
+	DIR_ALLOW,		// .pk3dir allowed with sv_pure 0
+	DIR_DENY		// .pk3dir denied with sv_pure 1
 } dirPolicy_t;
 
 typedef struct searchpath_s {
@@ -1532,6 +1532,8 @@ static qboolean FS_GeneralRef( const char *filename )
 /*
 ===========
 FS_BypassPure
+
+Used on client side to open demo/config/map files when connected to pure server
 ===========
 */
 static int numServerPaks;
@@ -3130,10 +3132,16 @@ static pack_t *FS_LoadZipFile( const char *zipfile )
 			break;
 		}
 		if ( file_info.compression_method != 0 && file_info.compression_method != 8 /*Z_DEFLATED*/ ) {
-			Com_Printf( S_COLOR_YELLOW "%s|%s: unsupported compression method %i\n", basename, filename_inzip, (int)file_info.compression_method );
+			Com_Printf( S_COLOR_WARNING "%s|%s: unsupported compression method %i\n", basename, filename_inzip, (int)file_info.compression_method );
 			unzGoToNextFile( uf );
 			continue;
-		} 
+		}
+		if ( file_info.uncompressed_size > INT_MAX || file_info.compressed_size > INT_MAX ) {
+			Com_Printf( S_COLOR_WARNING "%s|%s: compressed/uncompressed size is too big %u/%u\n",
+				basename, filename_inzip, (unsigned int)file_info.compressed_size, (unsigned int)file_info.uncompressed_size );
+			unzGoToNextFile( uf );
+			continue;
+		}
 		namelen += strlen( filename_inzip ) + 1;
 		unzGoToNextFile( uf );
 		filecount++;
@@ -3197,7 +3205,10 @@ static pack_t *FS_LoadZipFile( const char *zipfile )
 		if ( file_info.compression_method != 0 && file_info.compression_method != 8 /*Z_DEFLATED*/ ) {
 			unzGoToNextFile( uf );
 			continue;
-		} 
+		}
+		if ( file_info.uncompressed_size > INT_MAX || file_info.compressed_size > INT_MAX ) {
+			continue;
+		}
 		if ( file_info.uncompressed_size > 0 ) {
 			fs_headerLongs[fs_numHeaderLongs++] = LittleLong( file_info.crc );
 		}
@@ -3458,9 +3469,11 @@ static char **FS_ListFilteredFiles( const char *path, const char *extension, con
 	qboolean		hasPatterns;
 	const char		*x;
 
+#ifdef _DEBUG
 	if ( !fs_searchpaths ) {
 		Com_Error( ERR_FATAL, "Filesystem call made without initialization" );
 	}
+#endif
 
 	if  ( fs_numServerPaks && ( flags & FS_MATCH_STICK ) == 0 ) {
 		flags &= ~FS_MATCH_UNPURE;
@@ -3625,9 +3638,11 @@ FS_FreeFileList
 void FS_FreeFileList( char **list ) {
 	int		i;
 
+#ifdef _DEBUG
 	if ( !fs_searchpaths ) {
 		Com_Error( ERR_FATAL, "Filesystem call made without initialization" );
 	}
+#endif
 
 	if ( !list ) {
 		return;

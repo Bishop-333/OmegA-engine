@@ -371,7 +371,7 @@ static qboolean R_LoadMD3( model_t *mod, int lod, void *buffer, int fileSize, co
 	md3XyzNormal_t		*xyz;
 	md3Tag_t			*tag;
 	uint32_t			version;
-	uint32_t			size, bytesToEnd;
+	uint32_t			size, bytesToEnd, surfEnd;
 
 	pinmodel = (md3Header_t *)buffer;
 
@@ -413,6 +413,14 @@ static qboolean R_LoadMD3( model_t *mod, int lod, void *buffer, int fileSize, co
 	}
 
 	if ( hdr->ofsFrames > size || hdr->ofsTags > size || hdr->ofsSurfaces > size ) {
+		ri.Printf( PRINT_WARNING, "%s: %s has corrupted header\n", __func__, mod_name );
+		return qfalse;
+	}
+
+	// nothing may overlap the header
+	if ( hdr->ofsFrames < sizeof( md3Header_t ) ||
+		( hdr->numTags && hdr->ofsTags < sizeof( md3Header_t ) ) ||
+		( hdr->numSurfaces && hdr->ofsSurfaces < sizeof( md3Header_t ) ) ) {
 		ri.Printf( PRINT_WARNING, "%s: %s has corrupted header\n", __func__, mod_name );
 		return qfalse;
 	}
@@ -483,11 +491,23 @@ static qboolean R_LoadMD3( model_t *mod, int lod, void *buffer, int fileSize, co
 			ri.Printf( PRINT_WARNING, "%s: %s has corrupted surface header\n", __func__, mod_name );
 			return qfalse;
 		}
-		if ( surf->numTriangles > (bytesToEnd - surf->ofsTriangles) / sizeof( md3Triangle_t ) ) {
+
+		// ofsEnd of the last surface is not used
+		surfEnd = ( i == hdr->numSurfaces - 1 ) ? bytesToEnd : surf->ofsEnd;
+
+		// the blocks may not overlap the surface header, the shaders may not overlap the next surface
+		if ( surfEnd < sizeof( *surf ) ||
+			( surf->numShaders && ( surf->ofsShaders < sizeof( *surf ) || surf->ofsShaders > surfEnd ) ) ||
+			( surf->numTriangles && ( surf->ofsTriangles < sizeof( *surf ) || surf->ofsTriangles > surfEnd ) ) ||
+			( surf->numVerts && ( surf->ofsSt < sizeof( *surf ) || surf->ofsXyzNormals < sizeof( *surf ) ) ) ) {
 			ri.Printf( PRINT_WARNING, "%s: %s has corrupted surface header\n", __func__, mod_name );
 			return qfalse;
 		}
-		if ( surf->numShaders > (bytesToEnd - surf->ofsShaders) / sizeof( md3Shader_t ) ) {
+		if ( surf->numTriangles && surf->numTriangles > (surfEnd - surf->ofsTriangles) / sizeof( md3Triangle_t ) ) {
+			ri.Printf( PRINT_WARNING, "%s: %s has corrupted surface header\n", __func__, mod_name );
+			return qfalse;
+		}
+		if ( surf->numShaders && surf->numShaders > (surfEnd - surf->ofsShaders) / sizeof( md3Shader_t ) ) {
 			ri.Printf( PRINT_WARNING, "%s: %s has corrupted surface header\n", __func__, mod_name );
 			return qfalse;
 		}
@@ -631,6 +651,13 @@ static qboolean R_LoadMDR( model_t *mod, void *buffer, int filesize, const char 
 	LL(pinmodel->numBones);
 	LL(pinmodel->ofsFrames);
 
+	// refuse negative, zero or more than MDR_MAX_BONES bones
+	if ( pinmodel->numBones < 1 || pinmodel->numBones > MDR_MAX_BONES )
+	{
+		ri.Printf(PRINT_WARNING, "R_LoadMDR: %s has %i bones, should be 1 to %i\n", mod_name, pinmodel->numBones, MDR_MAX_BONES);
+		return qfalse;
+	}
+
 	// This is a model that uses some type of compressed Bones. We don't want to uncompress every bone for each rendered frame
 	// over and over again, we'll uncompress it in this function already, so we must adjust the size of the target mdr.
 	if(pinmodel->ofsFrames < 0)
@@ -662,8 +689,6 @@ static qboolean R_LoadMDR( model_t *mod, void *buffer, int filesize, const char 
 	mdr->numLODs = LittleLong(pinmodel->numLODs);
 	mdr->numTags = LittleLong(pinmodel->numTags);
 	// We don't care about the other offset values, we'll generate them ourselves while loading.
-
-	mod->numLods = mdr->numLODs;
 
 	if ( mdr->numFrames < 1 ) 
 	{
@@ -792,7 +817,7 @@ static qboolean R_LoadMDR( model_t *mod, void *buffer, int filesize, const char 
 			// numBoneReferences and BoneReferences generally seem to be unused
 			
 			// now do the checks that may fail.
-			if ( surf->numVerts >= SHADER_MAX_VERTEXES ) 
+			if ( surf->numVerts < 0 || surf->numVerts >= SHADER_MAX_VERTEXES ) 
 			{
 				ri.Printf(PRINT_WARNING, "R_LoadMDR: %s has more than %i verts on %s (%i).\n",
 					  mod_name, SHADER_MAX_VERTEXES - 1, surf->name[0] ? surf->name : "a surface",
@@ -925,7 +950,8 @@ static qboolean R_LoadMDR( model_t *mod, void *buffer, int filesize, const char 
 	mdr->ofsEnd = (int)((byte *) tag - (byte *) mdr);
 
 	// phew! we're done.
-	
+	mod->numLods = mdr->numLODs;
+
 	return qtrue;
 }
 

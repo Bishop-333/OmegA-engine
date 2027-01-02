@@ -20,6 +20,9 @@ on:
 
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   windows:
     name: Release Windows x86_64 ${{ matrix.suffix }}
@@ -169,6 +172,11 @@ jobs:
   create-testing:
     if: github.event_name == 'workflow_dispatch'
     needs: [windows, linux, debian, macos]
+
+    permissions:
+      contents: write
+      pull-requests: read # the release action looks up the pull requests of each commit
+
     runs-on: ubuntu-26.04
     steps:
       - name: Download Artifacts

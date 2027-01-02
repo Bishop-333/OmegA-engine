@@ -811,6 +811,27 @@ static rserr_t GLimp_StartDriverAndSetMode( int mode, const char *modeFS, qboole
 		Com_Printf( "SDL version %d.%d.%d\n", major, minor, micro );
 	}
 
+#if defined(USE_VULKAN_API) && defined(MACOS_X)
+	if ( vulkan && SDL_Vulkan_GetVkGetInstanceProcAddr() == NULL )
+	{
+		if ( !SDL_Vulkan_LoadLibrary( NULL ) )
+		{
+			static const char * const vulkanPaths[] = {
+				"/opt/homebrew/lib/libvulkan.1.dylib",
+				"/opt/homebrew/lib/libMoltenVK.dylib",
+				"/usr/local/lib/libvulkan.1.dylib",
+				"/usr/local/lib/libMoltenVK.dylib"
+			};
+			size_t i;
+			for ( i = 0; i < ARRAY_LEN( vulkanPaths ); i++ )
+			{
+				if ( SDL_Vulkan_LoadLibrary( vulkanPaths[i] ) )
+					break;
+			}
+		}
+	}
+#endif
+
 	err = GLW_SetMode( mode, modeFS, fullscreen, vulkan );
 
 	switch ( err )

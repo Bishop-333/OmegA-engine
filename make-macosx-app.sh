@@ -63,69 +63,6 @@ if [ ! -f Makefile ]; then
 	exit 1
 fi
 
-# symlinkArch() creates a symlink with the architecture suffix.
-# meant for universal binaries, but also handles the way this script generates
-# application bundles for a single architecture as well.
-function symlinkArch()
-{
-    EXT="dylib"
-    SEP="${3}"
-    SRCFILE="${1}"
-    DSTFILE="${2}${SEP}"
-    DSTPATH="${4}"
-
-    if [ ! -e "${DSTPATH}/${SRCFILE}.${EXT}" ]; then
-        echo "**** ERROR: missing ${SRCFILE}.${EXT} from ${MACOS}"
-        exit 1
-    fi
-
-    if [ ! -d "${DSTPATH}" ]; then
-        echo "**** ERROR: path not found ${DSTPATH}"
-        exit 1
-    fi
-
-    pushd "${DSTPATH}" > /dev/null
-
-    IS32=`file "${SRCFILE}.${EXT}" | grep "i386"`
-    IS64=`file "${SRCFILE}.${EXT}" | grep "x86_64"`
-    ISPPC=`file "${SRCFILE}.${EXT}" | grep "ppc"`
-    ISARM=`file "${SRCFILE}.${EXT}" | grep "arm64"`
-
-    if [ "${IS32}" != "" ]; then
-        if [ ! -L "${DSTFILE}x86.${EXT}" ]; then
-            ln -s "${SRCFILE}.${EXT}" "${DSTFILE}x86.${EXT}"
-        fi
-    elif [ -L "${DSTFILE}x86.${EXT}" ]; then
-        rm "${DSTFILE}x86.${EXT}"
-    fi
-
-    if [ "${IS64}" != "" ]; then
-        if [ ! -L "${DSTFILE}x86_64.${EXT}" ]; then
-            ln -s "${SRCFILE}.${EXT}" "${DSTFILE}x86_64.${EXT}"
-        fi
-    elif [ -L "${DSTFILE}x86_64.${EXT}" ]; then
-        rm "${DSTFILE}x86_64.${EXT}"
-    fi
-
-    if [ "${ISPPC}" != "" ]; then
-        if [ ! -L "${DSTFILE}ppc.${EXT}" ]; then
-            ln -s "${SRCFILE}.${EXT}" "${DSTFILE}ppc.${EXT}"
-        fi
-    elif [ -L "${DSTFILE}ppc.${EXT}" ]; then
-        rm "${DSTFILE}ppc.${EXT}"
-    fi
-
-    if [ "${ISARM}" != "" ]; then
-        if [ ! -L "${DSTFILE}arm64.${EXT}" ]; then
-            ln -s "${SRCFILE}.${EXT}" "${DSTFILE}arm64.${EXT}"
-        fi
-    elif [ -L "${DSTFILE}arm64.${EXT}" ]; then
-        rm "${DSTFILE}arm64.${EXT}"
-    fi
-
-    popd > /dev/null
-}
-
 SEARCH_ARCHS="																	\
 	x86																			\
 	x86_64																		\
@@ -153,20 +90,12 @@ AVAILABLE_ARCHS=""
 OMG_VERSION=`grep "define.*Q3_VERSION.*\"" code/qcommon/q_shared.h | sed -e 's/.*".* \([^ ]*\)"/\1/'`
 OMG_CLIENT_ARCHS=""
 OMG_SERVER_ARCHS=""
-OMG_RENDERER_GL1_ARCHS=""
-OMG_RENDERER_VK_ARCHS=""
-
-RENDERER_OPENGL="renderer_opengl"
-RENDERER_VULKAN="renderer_vulkan"
 
 if [ "$QUAKE3" == "1" ]; then
 	DEDICATED_NAME="q3-omgded"
 else
 	DEDICATED_NAME="omgded"
 fi
-
-RENDERER_OPENGL1_NAME="${RENDERER_OPENGL}.dylib"
-RENDERER_VULKAN_NAME="${RENDERER_VULKAN}.dylib"
 
 ICNSDIR="code/mac"
 if [ "$QUAKE3" == "1" ]; then
@@ -176,7 +105,7 @@ elif [ "$MOD_DEFAULT" == "rat" ]; then
 else
 	ICNS="quake3_flat.icns"
 fi
-PKGINFO="APPLOMG"
+PKGINFO="APPLOMG!"
 
 OBJROOT="build"
 WRAPPER_EXTENSION="app"
@@ -207,8 +136,6 @@ for ARCH in $SEARCH_ARCHS; do
 	BUILT_PRODUCTS_DIR="${OBJROOT}/${TARGET_NAME}-darwin-${CURRENT_ARCH}"
 	OMG_CLIENT="${EXECUTABLE_NAME}-${CURRENT_ARCH}"
 	OMG_SERVER="${DEDICATED_NAME}-${CURRENT_ARCH}"
-	OMG_RENDERER_GL1="${RENDERER_OPENGL}_${CURRENT_ARCH}.dylib"
-	OMG_RENDERER_VK="${RENDERER_VULKAN}_${CURRENT_ARCH}.dylib"
 
 	if [ ! -d ${BUILT_PRODUCTS_DIR} ]; then
 		CURRENT_ARCH=""
@@ -225,14 +152,6 @@ for ARCH in $SEARCH_ARCHS; do
 	fi
 	if [ -e ${BUILT_PRODUCTS_DIR}/${OMG_SERVER} ]; then
 		OMG_SERVER_ARCHS="${BUILT_PRODUCTS_DIR}/${OMG_SERVER} ${OMG_SERVER_ARCHS}"
-	fi
-
-	# renderers
-	if [ -e ${BUILT_PRODUCTS_DIR}/${OMG_RENDERER_GL1} ]; then
-		OMG_RENDERER_GL1_ARCHS="${BUILT_PRODUCTS_DIR}/${OMG_RENDERER_GL1} ${OMG_RENDERER_GL1_ARCHS}"
-	fi
-	if [ -e ${BUILT_PRODUCTS_DIR}/${OMG_RENDERER_VK} ]; then
-		OMG_RENDERER_VK_ARCHS="${BUILT_PRODUCTS_DIR}/${OMG_RENDERER_VK} ${OMG_RENDERER_VK_ARCHS}"
 	fi
 
 	#echo "valid arch: ${ARCH}"
@@ -406,10 +325,16 @@ function action()
 action "${BUNDLEBINDIR}/${EXECUTABLE_NAME}"				"${OMG_CLIENT_ARCHS}"
 #action "${BUNDLEBINDIR}/${DEDICATED_NAME}"				"${OMG_SERVER_ARCHS}"
 
-# renderers
-action "${BUNDLEBINDIR}/${RENDERER_OPENGL1_NAME}" "${OMG_RENDERER_GL1_ARCHS}"
-action "${BUNDLEBINDIR}/${RENDERER_VULKAN_NAME}" "${OMG_RENDERER_VK_ARCHS}"
-symlinkArch "${RENDERER_OPENGL}" "${RENDERER_OPENGL}" "_" "${BUNDLEBINDIR}"
-symlinkArch "${RENDERER_VULKAN}" "${RENDERER_VULKAN}" "_" "${BUNDLEBINDIR}"
+# modular renderer libraries (arch-suffixed, loaded alongside executable)
+for ARCH in ${VALID_ARCHS}; do
+	for DYLIB in "${OBJROOT}/${TARGET_NAME}-darwin-${ARCH}"/renderer_*_${ARCH}.dylib; do
+		if [ -e "${DYLIB}" ]; then
+			cp "${DYLIB}" "${BUNDLEBINDIR}/" || exit 1
+		fi
+	done
+done
 
-codesign --force --deep --sign - "${BUILT_PRODUCTS_DIR}/${WRAPPER_NAME}"
+# ad-hoc sign the bundle so it launches cleanly on Apple Silicon and after lipo
+if command -v codesign > /dev/null 2>&1; then
+	codesign --force --deep --sign - "${BUILT_PRODUCTS_DIR}/${WRAPPER_NAME}" || exit 1
+fi
